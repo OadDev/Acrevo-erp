@@ -35,7 +35,7 @@
         </x-card>
     </div>
 
-    @can('work_schedules.manage')
+    @can('work_schedules.create')
         <x-card class="mb-6">
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Add Work</h3>
             <form method="POST" action="{{ route('sites.work-schedule.store', $site) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" x-data="{ mode: '{{ $schedules->isEmpty() ? 'independent' : 'depends_on' }}' }">
@@ -142,9 +142,9 @@
                                 <th class="px-4 py-3">Delay / Remarks</th>
                             @endcan
                             <th class="px-4 py-3">Status</th>
-                            @can('work_schedules.manage')
+                            @canany(['work_schedules.edit', 'work_schedules.remove'])
                                 <th class="px-4 py-3"></th>
-                            @endcan
+                            @endcanany
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -203,17 +203,21 @@
                                     </td>
                                 @endcan
                                 <td class="px-4 py-3"><x-badge :status="$schedule->status" /></td>
-                                @can('work_schedules.manage')
+                                @canany(['work_schedules.edit', 'work_schedules.remove'])
                                     <td class="px-4 py-3 text-right whitespace-nowrap">
-                                        <button type="button" x-data x-on:click="$dispatch('open-modal', 'edit-schedule-{{ $schedule->id }}')" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
-                                        <button type="button" x-data x-on:click="$dispatch('open-modal', 'move-schedule-{{ $schedule->id }}')" class="ml-2 text-xs font-medium text-gray-500 hover:underline">Move</button>
-                                        <form method="POST" action="{{ route('sites.work-schedule.destroy', [$site, $schedule]) }}" class="inline" onsubmit="return confirm('Remove this work schedule item? Later works will be recalculated.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="ml-2 text-xs font-medium text-rose-600 hover:underline">Remove</button>
-                                        </form>
+                                        @can('work_schedules.edit')
+                                            <button type="button" x-data x-on:click="$dispatch('open-modal', 'edit-schedule-{{ $schedule->id }}')" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
+                                            <button type="button" x-data x-on:click="$dispatch('open-modal', 'move-schedule-{{ $schedule->id }}')" class="ml-2 text-xs font-medium text-gray-500 hover:underline">Move</button>
+                                        @endcan
+                                        @can('work_schedules.remove')
+                                            <form method="POST" action="{{ route('sites.work-schedule.destroy', [$site, $schedule]) }}" class="inline" onsubmit="return confirm('Remove this work schedule item? Later works will be recalculated.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="ml-2 text-xs font-medium text-rose-600 hover:underline">Remove</button>
+                                            </form>
+                                        @endcan
                                     </td>
-                                @endcan
+                                @endcanany
                             </tr>
                         @endforeach
                     </tbody>
@@ -222,7 +226,7 @@
         @endif
     </x-card>
 
-    @can('work_schedules.manage')
+    @can('work_schedules.edit')
         @foreach ($schedules as $schedule)
             @php $priorSchedules = $schedules->filter(fn ($s) => $s->sequence_order < $schedule->sequence_order); @endphp
             <x-modal :name="'move-schedule-'.$schedule->id" max-width="sm">

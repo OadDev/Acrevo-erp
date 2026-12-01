@@ -213,10 +213,18 @@ Route::middleware('permission:work_schedules.view_site')->group(function () {
     Route::get('sites/{site}/work-schedule', [SiteWorkScheduleController::class, 'show'])->name('sites.work-schedule.show');
     Route::get('sites/{site}/work-schedule/pdf', [SiteWorkScheduleController::class, 'pdf'])->name('sites.work-schedule.pdf');
 });
-Route::middleware('permission:work_schedules.manage')->group(function () {
+// work_schedules.manage used to gate adding, editing/reordering, and
+// removing a work all at once - split into Create/Edit/Remove so Admin can
+// grant e.g. a Project Manager the ability to correct dates without also
+// handing them the ability to delete a work item.
+Route::middleware('permission:work_schedules.create')->group(function () {
     Route::post('sites/{site}/work-schedule', [SiteWorkScheduleController::class, 'store'])->name('sites.work-schedule.store');
+});
+Route::middleware('permission:work_schedules.edit')->group(function () {
     Route::put('sites/{site}/work-schedule/{workSchedule}', [SiteWorkScheduleController::class, 'update'])->name('sites.work-schedule.update');
     Route::patch('sites/{site}/work-schedule/{workSchedule}/move', [SiteWorkScheduleController::class, 'move'])->name('sites.work-schedule.move');
+});
+Route::middleware('permission:work_schedules.remove')->group(function () {
     Route::delete('sites/{site}/work-schedule/{workSchedule}', [SiteWorkScheduleController::class, 'destroy'])->name('sites.work-schedule.destroy');
 });
 
