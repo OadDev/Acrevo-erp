@@ -61,6 +61,16 @@ class RolePermissionSeeder extends Seeder
         'enquiries_admin' => [
             'enquiries.delete',
         ],
+        // Site Visit and Quotation removal were both hardcoded Admin-only
+        // regardless of permission (including Sales' 'sales' => '*'
+        // wildcard), same as enquiries.delete above - kept out of the
+        // 'sales' group for the same reason.
+        'site_visits_admin' => [
+            'site_visits.delete',
+        ],
+        'quotations_admin' => [
+            'quotations.delete',
+        ],
         // Self-service permissions, each its own tickbox so Admin can grant
         // "see your own attendance/payroll" (or leave View/Create/Approve/
         // Reject) without that being bundled into tasks.view, which nearly

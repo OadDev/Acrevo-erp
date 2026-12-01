@@ -46,7 +46,7 @@
                     @endcan
                 @endif
 
-                @if (auth()->user()->hasRole('Admin'))
+                @can('quotations.delete')
                     @if ($quotation->workOrders->isEmpty())
                         <form method="POST" action="{{ route('quotations.destroy', $quotation) }}" onsubmit="return confirm('Permanently remove this quotation? This cannot be undone.')">
                             @csrf
@@ -56,7 +56,7 @@
                     @else
                         <span class="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-400 dark:border-gray-700" title="Remove all work orders generated from this quotation first">Remove</span>
                     @endif
-                @endif
+                @endcan
             </x-slot>
         </x-page-header>
     </x-slot>
@@ -122,13 +122,13 @@
                         <a href="{{ $attachment->getUrl() }}" target="_blank" class="inline-flex items-center gap-1.5 text-indigo-600 hover:underline">
                             <x-icon name="paperclip" class="h-4 w-4" /> {{ $attachment->file_name }}
                         </a>
-                        @if (auth()->user()->hasRole('Admin'))
+                        @can('quotations.delete')
                             <form method="POST" action="{{ route('quotations.media.destroy', [$quotation, $attachment]) }}" onsubmit="return confirm('Remove this attachment?')">
                                 @csrf
                                 @method('DELETE')
                                 <button class="ml-1 text-xs font-medium text-rose-600 hover:underline">Remove</button>
                             </form>
-                        @endif
+                        @endcan
                     </div>
                 @endforeach
             </div>

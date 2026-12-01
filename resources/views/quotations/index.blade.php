@@ -32,7 +32,7 @@
                                 <td class="cursor-pointer px-5 py-3 text-sm text-gray-600 dark:text-gray-300" onclick="window.location='{{ route('quotations.show', $quotation) }}'">{{ $quotation->client?->name ?? 'Unknown client' }}</td>
                                 <td class="cursor-pointer px-5 py-3 text-sm font-medium text-gray-800 dark:text-gray-200" onclick="window.location='{{ route('quotations.show', $quotation) }}'">₹{{ number_format($quotation->total_amount, 2) }}</td>
                                 <td class="cursor-pointer px-5 py-3" onclick="window.location='{{ route('quotations.show', $quotation) }}'"><x-badge :status="$quotation->status" /></td>
-                                @if (auth()->user()->hasRole('Admin'))
+                                @can('quotations.delete')
                                     <td class="px-5 py-3 text-right">
                                         @if ($quotation->workOrders->isEmpty())
                                             <form method="POST" action="{{ route('quotations.destroy', $quotation) }}" onsubmit="return confirm('Permanently remove this quotation? This cannot be undone.')">
@@ -44,7 +44,7 @@
                                             <span class="text-sm text-gray-300" title="Remove all work orders generated from this quotation first">Remove</span>
                                         @endif
                                     </td>
-                                @endif
+                                @endcan
                             </tr>
                         @endforeach
                     </tbody>
