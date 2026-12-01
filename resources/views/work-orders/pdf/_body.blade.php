@@ -6,7 +6,11 @@
     <h2 class="section-title">{{ $sectionLabels['site'] }}</h2>
     @if ($workOrder->site)
         <table class="meta-table">
-            <tr><td class="muted">Site ID</td><td>{{ $workOrder->site->site_no }}</td><td class="muted">Client</td><td>{{ $workOrder->client?->name ?? '—' }}</td></tr>
+            @can('work_orders.client_details_view')
+                <tr><td class="muted">Site ID</td><td>{{ $workOrder->site->site_no }}</td><td class="muted">Client</td><td>{{ $workOrder->client?->name ?? '—' }}</td></tr>
+            @else
+                <tr><td class="muted">Site ID</td><td colspan="3">{{ $workOrder->site->site_no }}</td></tr>
+            @endcan
             <tr><td class="muted">Address</td><td colspan="3">{{ collect([$workOrder->site->address, $workOrder->site->city, $workOrder->site->state, $workOrder->site->pincode])->filter()->join(', ') ?: '—' }}</td></tr>
             @if ($workOrder->site->construction_site_location)
                 <tr><td class="muted">Construction Site Location</td><td colspan="3">{{ $workOrder->site->construction_site_location }}</td></tr>

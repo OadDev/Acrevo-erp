@@ -9,22 +9,37 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 
 class WorkOrdersExport implements FromCollection, WithHeadings
 {
+    public function __construct(private readonly bool $includeClient = true)
+    {
+    }
+
     public function collection(): Collection
     {
-        return WorkOrder::with('client')->latest()->get()->map(fn (WorkOrder $workOrder) => [
-            $workOrder->work_order_no,
-            $workOrder->title,
-            $workOrder->client->name,
-            $workOrder->priority,
-            $workOrder->status,
-            optional($workOrder->start_date)->format('Y-m-d'),
-            optional($workOrder->deadline)->format('Y-m-d'),
-            $workOrder->budget_amount,
-        ]);
+        return WorkOrder::with('client')->latest()->get()->map(function (WorkOrder $workOrder) {
+            $row = [$workOrder->work_order_no, $workOrder->title];
+
+            if ($this->includeClient) {
+                $row[] = $workOrder->client->name;
+            }
+
+            return array_merge($row, [
+                $workOrder->priority,
+                $workOrder->status,
+                optional($workOrder->start_date)->format('Y-m-d'),
+                optional($workOrder->deadline)->format('Y-m-d'),
+                $workOrder->budget_amount,
+            ]);
+        });
     }
 
     public function headings(): array
     {
-        return ['Work Order No', 'Title', 'Client', 'Priority', 'Status', 'Start Date', 'Deadline', 'Budget'];
+        $headings = ['Work Order No', 'Title'];
+
+        if ($this->includeClient) {
+            $headings[] = 'Client';
+        }
+
+        return array_merge($headings, ['Priority', 'Status', 'Start Date', 'Deadline', 'Budget']);
     }
 }

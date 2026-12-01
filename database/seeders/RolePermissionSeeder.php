@@ -32,7 +32,7 @@ class RolePermissionSeeder extends Seeder
             'site_visits.view', 'site_visits.create', 'site_visits.edit',
             'quotations.view', 'quotations.create', 'quotations.edit', 'quotations.send', 'quotations.approve',
             'work_orders.view', 'work_orders.create', 'work_orders.edit', 'work_orders.cancel',
-            'work_orders.overview_view',
+            'work_orders.overview_view', 'work_orders.client_details_view',
             'work_orders.summary_view', 'work_orders.summary_create', 'work_orders.summary_edit', 'work_orders.summary_delete',
             'ongoing_sites.view', 'completed_sites.view',
         ],
@@ -581,6 +581,13 @@ class RolePermissionSeeder extends Seeder
             }
             if ($names->contains('attendance.manage')) {
                 $names = $names->merge(['leave_requests.approve', 'leave_requests.reject']);
+            }
+            // Client Details on a Work Order's Site tab used to be shown to
+            // anyone who could see the work order at all - keep that net
+            // access, now via its own permission Admin can later revoke
+            // per role/user without touching work_orders.view itself.
+            if ($names->contains('work_orders.view')) {
+                $names = $names->merge(['work_orders.client_details_view']);
             }
 
             $role->syncPermissions($names->unique()->values());
