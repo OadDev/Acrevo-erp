@@ -23,6 +23,7 @@ class WorkOrderAttendanceController extends Controller
             'break_minutes' => ['nullable', 'integer', 'min:0'],
             'salary' => ['nullable', 'numeric', 'min:0'],
             'advance' => ['nullable', 'numeric', 'min:0'],
+            'remarks' => ['nullable', 'string'],
         ]);
 
         $hoursWorked = null;
@@ -46,6 +47,7 @@ class WorkOrderAttendanceController extends Controller
                 'hours_worked' => $hoursWorked,
                 'salary' => $data['salary'] ?? null,
                 'advance' => $data['advance'] ?? null,
+                'remarks' => $data['remarks'] ?? null,
                 'marked_by' => $request->user()->id,
             ]
         );
@@ -67,6 +69,7 @@ class WorkOrderAttendanceController extends Controller
             'break_minutes' => ['nullable', 'integer', 'min:0'],
             'salary' => ['nullable', 'numeric', 'min:0'],
             'advance' => ['nullable', 'numeric', 'min:0'],
+            'remarks' => ['nullable', 'string'],
         ]);
 
         $hoursWorked = null;
@@ -88,6 +91,7 @@ class WorkOrderAttendanceController extends Controller
             'hours_worked' => $hoursWorked,
             'salary' => $data['salary'] ?? null,
             'advance' => $data['advance'] ?? null,
+            'remarks' => $data['remarks'] ?? null,
         ]);
 
         return back()->with('success', 'Attendance updated.');
