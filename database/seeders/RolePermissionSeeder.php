@@ -176,7 +176,12 @@ class RolePermissionSeeder extends Seeder
         ],
         'work_schedules' => [
             'work_schedules.view_overall', 'work_schedules.view_site', 'work_schedules.view_details',
-            'work_schedules.view_dates', 'work_schedules.view_progress', 'work_schedules.manage',
+            'work_schedules.view_dates', 'work_schedules.view_progress',
+            // Replaces the old single work_schedules.manage, which bundled
+            // adding, editing/reordering, and removing a work into one
+            // tickbox - independently grantable now, e.g. to a Project
+            // Manager who should correct dates but not delete a work item.
+            'work_schedules.create', 'work_schedules.edit', 'work_schedules.remove',
         ],
         'companies' => [
             'companies.manage',
