@@ -579,6 +579,7 @@ Route::middleware('permission:employees.view')->group(function () {
     Route::post('candidates/{candidate}/decide', [CandidateController::class, 'decide'])->name('candidates.decide');
     Route::get('candidates/{candidate}/hire', [CandidateController::class, 'hireForm'])->name('candidates.hire-form');
     Route::post('candidates/{candidate}/hire', [CandidateController::class, 'hire'])->name('candidates.hire');
+    Route::post('candidates/{candidate}/link-user', [CandidateController::class, 'linkUser'])->name('candidates.link-user');
 });
 Route::middleware('permission:attendance.view')->group(function () {
     Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');

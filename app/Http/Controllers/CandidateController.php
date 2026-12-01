@@ -5,11 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Candidate;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\User;
+use App\Support\ErpUserProvisioner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileIsTooBig;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\Permission\Models\Role;
 
 class CandidateController extends Controller
 {
@@ -55,9 +59,13 @@ class CandidateController extends Controller
 
     public function show(Candidate $candidate): View
     {
-        $candidate->load(['department', 'employee', 'media', 'createdBy']);
+        $candidate->load(['department', 'employee', 'user', 'media', 'createdBy']);
 
-        return view('candidates.show', compact('candidate'));
+        $linkableUsers = ($candidate->status === 'hired' && ! $candidate->user_id)
+            ? User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'Client'))->orderBy('name')->get()
+            : collect();
+
+        return view('candidates.show', compact('candidate', 'linkableUsers'));
     }
 
     public function edit(Candidate $candidate): View
@@ -122,18 +130,31 @@ class CandidateController extends Controller
         abort_unless($candidate->status === 'selected', 422, 'Only a selected candidate can be hired.');
 
         $departments = Department::orderBy('name')->get();
+        $roles = Role::where('name', '!=', 'Client')->orderBy('name')->get();
 
-        return view('candidates.hire', compact('candidate', 'departments'));
+        return view('candidates.hire', compact('candidate', 'departments', 'roles'));
     }
 
+    /**
+     * "Hire as Worker" is the original flow - a Worker Employee record,
+     * no ERP login. "Hire as ERP User" additionally creates the login
+     * (temporary password, chosen role), via the same ErpUserProvisioner
+     * Admin > Users uses, so the account is created exactly the same way
+     * either way. Either path records which one was used, and the
+     * resulting Employee/User, directly on the candidate (also the
+     * interview record) - no separate place tracks this link.
+     */
     public function hire(Request $request, Candidate $candidate): RedirectResponse
     {
         abort_unless($candidate->status === 'selected', 422, 'Only a selected candidate can be hired.');
 
+        $isErpUser = $request->input('hire_as') === 'erp_user';
+
         $data = $request->validate([
+            'hire_as' => ['nullable', 'in:worker,erp_user'],
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'email' => ['nullable', 'email', 'max:255'],
+            'email' => [$isErpUser ? 'required' : 'nullable', 'email', 'max:255'],
             'designation' => ['nullable', 'string', 'max:150'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'employment_type' => ['required', 'in:permanent,contract,daily_wage'],
@@ -142,16 +163,67 @@ class CandidateController extends Controller
             'salary_amount' => ['nullable', 'numeric', 'min:0'],
             'qualification' => ['nullable', 'string', 'max:255'],
             'experience_summary' => ['nullable', 'string'],
+            'role' => [$isErpUser ? 'required' : 'nullable', 'exists:roles,name', Rule::notIn(['Client'])],
         ]);
 
-        $employee = Employee::create($data + [
+        if ($isErpUser) {
+            if (User::where('email', $data['email'])->exists()) {
+                return back()->withInput()->withErrors(['email' => 'This email is already registered to an active account.']);
+            }
+
+            $result = ErpUserProvisioner::create($data, $request->user());
+            $user = $result['user'];
+
+            // The provisioner only fills in the Employee's basic contact
+            // details (shared with Admin > Users, which doesn't collect
+            // these) - layer on the HR details this hire form collects,
+            // same as the Worker-hire path below, when a role meant
+            // keeping an Employee record at all.
+            $user->employee?->update([
+                'employment_type' => $data['employment_type'],
+                'joining_date' => $data['joining_date'] ?? null,
+                'salary_type' => $data['salary_type'],
+                'salary_amount' => $data['salary_amount'] ?? null,
+                'qualification' => $data['qualification'] ?? null,
+                'experience_summary' => $data['experience_summary'] ?? null,
+            ]);
+
+            $candidate->update([
+                'status' => 'hired', 'hire_type' => 'erp_user',
+                'employee_id' => $user->employee?->id, 'user_id' => $user->id,
+            ]);
+
+            return redirect()->route('admin.users.index')->with('success', "Candidate hired as an ERP User. Temporary password: {$result['password']}");
+        }
+
+        $employee = Employee::create(collect($data)->except(['hire_as', 'role'])->all() + [
             'status' => 'active',
             'created_by' => $request->user()->id,
         ]);
 
-        $candidate->update(['status' => 'hired', 'employee_id' => $employee->id]);
+        $candidate->update(['status' => 'hired', 'hire_type' => 'worker', 'employee_id' => $employee->id]);
 
         return redirect()->route('employees.show', $employee)->with('success', 'Candidate hired and added to the Worker list.');
+    }
+
+    /**
+     * Retroactively attaches an already-hired candidate to an existing
+     * ERP user - e.g. they were hired as a Worker and later given a
+     * login separately, or the login was created outside this flow
+     * entirely. Does not create or modify the user/employee itself,
+     * only records the link on the candidate (the interview record).
+     */
+    public function linkUser(Request $request, Candidate $candidate): RedirectResponse
+    {
+        abort_unless($candidate->status === 'hired', 422, 'Only a hired candidate can be linked to an ERP user.');
+
+        $data = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+        ]);
+
+        $candidate->update(['user_id' => $data['user_id']]);
+
+        return back()->with('success', 'Linked to the existing ERP user.');
     }
 
     private function validated(Request $request): array
