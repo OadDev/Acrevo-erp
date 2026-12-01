@@ -17,7 +17,7 @@ class Attendance extends Model
         return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 
-    protected $fillable = ['employee_id', 'work_order_id', 'date', 'status', 'work_details', 'check_in', 'check_out', 'break_minutes', 'hours_worked', 'salary', 'advance', 'marked_by'];
+    protected $fillable = ['employee_id', 'work_order_id', 'date', 'status', 'work_details', 'check_in', 'check_out', 'break_minutes', 'hours_worked', 'salary', 'advance', 'remarks', 'marked_by'];
 
     protected function casts(): array
     {
