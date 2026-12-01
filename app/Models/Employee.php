@@ -52,7 +52,7 @@ class Employee extends Model implements HasMedia
     protected $fillable = [
         'employee_code', 'user_id', 'name', 'phone', 'date_of_birth', 'email', 'designation',
         'qualification', 'experience_summary', 'department_id', 'skill_set', 'employment_type', 'joining_date',
-        'relieving_date', 'status', 'salary_type', 'salary_amount', 'address',
+        'relieving_date', 'status', 'is_wfh', 'salary_type', 'salary_amount', 'address',
         'emergency_contact_name', 'emergency_contact_phone', 'exit_notes', 'created_by',
     ];
 
@@ -64,6 +64,7 @@ class Employee extends Model implements HasMedia
             'joining_date' => 'date',
             'relieving_date' => 'date',
             'salary_amount' => 'decimal:2',
+            'is_wfh' => 'boolean',
         ];
     }
 

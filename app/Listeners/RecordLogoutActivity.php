@@ -13,11 +13,13 @@ class RecordLogoutActivity
             return;
         }
 
-        $activity = LoginActivity::where('user_id', $event->user->id)
+        // Every row still "active" for this user, not just the most recent
+        // one - if this listener (or the service provider that registers
+        // it) somehow ran more than once for the one real login, there
+        // must be no stray "active" row left for a second firing (of this
+        // listener, or of EnforceWfhIdleLogout) to pick up and mislabel.
+        LoginActivity::where('user_id', $event->user->id)
             ->where('status', 'active')
-            ->latest('login_at')
-            ->first();
-
-        $activity?->update(['logout_at' => now(), 'status' => 'logged_out']);
+            ->update(['logout_at' => now(), 'status' => 'logged_out']);
     }
 }

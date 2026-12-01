@@ -24,6 +24,7 @@ class EmployeeRequest extends FormRequest
             'skill_set' => ['nullable', 'string'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'employment_type' => ['required', 'in:permanent,contract,daily_wage'],
+            'is_wfh' => ['nullable', 'boolean'],
             'joining_date' => ['nullable', 'date'],
             'salary_type' => ['required', 'in:monthly,daily,hourly'],
             'salary_amount' => ['nullable', 'numeric', 'min:0'],

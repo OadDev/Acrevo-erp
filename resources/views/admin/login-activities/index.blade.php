@@ -48,7 +48,7 @@
                             <td class="px-5 py-3 text-gray-500">{{ $activity->ip_address ?? '—' }}</td>
                             <td class="px-5 py-3 text-gray-500">{{ $activity->device ?? '—' }}</td>
                             <td class="px-5 py-3">
-                                <x-badge :color="match ($activity->effectiveStatus()) { 'active' => 'emerald', 'interrupted' => 'amber', default => 'gray' }">{{ $activity->effectiveStatusLabel() }}</x-badge>
+                                <x-badge :color="match ($activity->effectiveStatus()) { 'active' => 'emerald', 'interrupted' => 'amber', 'auto_logout_inactivity' => 'blue', default => 'gray' }">{{ $activity->effectiveStatusLabel() }}</x-badge>
                             </td>
                         </tr>
                     @empty
