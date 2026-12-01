@@ -54,13 +54,13 @@
                                     @can('enquiries.edit')
                                         <a href="{{ route('enquiries.edit', $enquiry) }}" class="font-medium text-indigo-600 hover:underline">Edit</a>
                                     @endcan
-                                    @if (auth()->user()->hasRole('Admin'))
+                                    @can('enquiries.delete')
                                         <form method="POST" action="{{ route('enquiries.destroy', $enquiry) }}" onsubmit="return confirm('Remove this enquiry? This cannot be undone.')" class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button class="ml-2 font-medium text-rose-600 hover:underline">Remove</button>
                                         </form>
-                                    @endif
+                                    @endcan
                                 </td>
                             </tr>
                         @endforeach
