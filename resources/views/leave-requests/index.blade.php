@@ -49,8 +49,12 @@
                                                     <form method="POST" action="{{ route('leave-requests.review', $leaveRequest) }}" class="flex flex-wrap items-center gap-1">
                                                         @csrf
                                                         <x-text-input name="review_remarks" placeholder="Remarks (optional)" class="w-32 text-xs" />
-                                                        <button name="status" value="approved" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500">Approve</button>
-                                                        <button name="status" value="rejected" class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10">Reject</button>
+                                                        @if ($canApprove)
+                                                            <button name="status" value="approved" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500">Approve</button>
+                                                        @endif
+                                                        @if ($canReject)
+                                                            <button name="status" value="rejected" class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10">Reject</button>
+                                                        @endif
                                                     </form>
                                                 @elseif ($leaveRequest->review_remarks)
                                                     <span class="text-xs text-gray-400">{{ $leaveRequest->review_remarks }}</span>
@@ -73,7 +77,7 @@
                 <div>{{ $allRequests->links() }}</div>
             @endif
 
-            @unless ($canReview)
+            @if ($canView && ! $canReview)
                 <x-card :padded="false">
                     <h3 class="p-4 pb-0 text-sm font-semibold text-gray-500">My Leave Requests</h3>
                     <div class="overflow-x-auto">
@@ -116,12 +120,12 @@
                         </table>
                     </div>
                 </x-card>
-            @endunless
+            @endif
         </div>
 
         <x-card>
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Request Leave</h3>
-            @if ($employee)
+            @if ($employee && $canCreate)
                 <form method="POST" action="{{ route('leave-requests.store') }}" class="space-y-3">
                     @csrf
                     <x-select-input name="type" class="w-full">
@@ -140,8 +144,10 @@
                     <x-textarea-input name="reason" rows="3" class="w-full" placeholder="Reason (optional)"></x-textarea-input>
                     <x-primary-button class="w-full justify-center">Submit Request</x-primary-button>
                 </form>
-            @else
+            @elseif (! $employee)
                 <p class="text-sm text-gray-400">No worker/employee profile is linked to your account, so leave can't be requested from here. Ask an Admin to link one.</p>
+            @else
+                <p class="text-sm text-gray-400">You don't have permission to submit leave requests. Ask an Admin to grant it.</p>
             @endif
         </x-card>
     </div>

@@ -34,6 +34,21 @@ class Employee extends Model implements HasMedia
      */
     public const STAFF_ROLES = ['Sales', 'HR', 'Finance', 'Executive Team Leader', 'QC Officer'];
 
+    /**
+     * Every role this ERP ships with, i.e. not a role an Admin created
+     * afterwards from Roles & Permissions. scopeStaff() and
+     * UserController::EMPLOYEE_LINKED_ROLES both use this to tell "a brand
+     * new custom role" apart from "one of the named roles that was
+     * deliberately kept out of Attendance/Payroll/Employee-linking" - a
+     * role not in this list is always treated as staff/employee-linked by
+     * default, since there's no prior deliberate decision to exclude it.
+     */
+    public const BUILT_IN_ROLES = [
+        'Admin', 'Sales', 'Marketing', 'HR', 'Executive Team Leader', 'Worker',
+        'QC Officer', 'Finance', 'Management', 'Legal', 'Auditor', 'Sub Contractor',
+        'Client', 'Demo',
+    ];
+
     protected $fillable = [
         'employee_code', 'user_id', 'name', 'phone', 'date_of_birth', 'email', 'designation',
         'qualification', 'experience_summary', 'department_id', 'skill_set', 'employment_type', 'joining_date',
@@ -113,10 +128,16 @@ class Employee extends Model implements HasMedia
     /**
      * Employees whose attendance belongs on the Employee Payroll: linked to
      * a User with one of the STAFF_ROLES (Sales, HR, Finance, Executive
-     * Team Leader, QC Officer).
+     * Team Leader, QC Officer) - or, so a newly created custom role isn't
+     * invisible here just because nobody could have named it in advance,
+     * any role this ERP doesn't ship with. A built-in role deliberately
+     * kept out of STAFF_ROLES (Worker, Marketing, Management, Auditor,
+     * Legal, Sub Contractor, Client, Demo, Admin) stays out.
      */
     public function scopeStaff(Builder $query): Builder
     {
-        return $query->whereHas('user', fn ($q) => $q->role(self::STAFF_ROLES));
+        return $query->whereHas('user', fn ($q) => $q
+            ->whereHas('roles', fn ($q2) => $q2->whereIn('name', self::STAFF_ROLES))
+            ->orWhereHas('roles', fn ($q2) => $q2->whereNotIn('name', self::BUILT_IN_ROLES)));
     }
 }

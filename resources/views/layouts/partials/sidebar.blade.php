@@ -78,17 +78,19 @@
                 </x-nav-group>
             @endcanany
 
-            @if (auth()->user()->can('assigned_work.view') || (auth()->user()->can('tasks.view') && auth()->user()->employee) || auth()->user()->can('subcontractor_finance.view'))
+            @if (auth()->user()->can('assigned_work.view') || ((auth()->user()->can('my_payroll.view') || auth()->user()->can('my_attendance.view')) && auth()->user()->employee) || auth()->user()->can('subcontractor_finance.view'))
                 <x-nav-group label="Executive Team">
                     @can('assigned_work.view')
                         <x-nav-link :href="route('my-work-orders.index')" :active="request()->routeIs('my-work-orders.*')" icon="hard-hat">My Work Orders</x-nav-link>
                     @endcan
-                    @can('tasks.view')
-                        @if (auth()->user()->employee)
+                    @if (auth()->user()->employee)
+                        @can('my_payroll.view')
                             <x-nav-link :href="route('my-payroll.index')" :active="request()->routeIs('my-payroll.*')" icon="wallet">My Payroll</x-nav-link>
+                        @endcan
+                        @can('my_attendance.view')
                             <x-nav-link :href="route('my-attendance.index')" :active="request()->routeIs('my-attendance.*')" icon="calendar-check">My Attendance</x-nav-link>
-                        @endif
-                    @endcan
+                        @endcan
+                    @endif
                     @can('subcontractor_finance.view')
                         <x-nav-link :href="route('finance.my-payments')" :active="request()->routeIs('finance.my-payments')" icon="banknote">Finance</x-nav-link>
                     @endcan
@@ -132,13 +134,17 @@
                 </x-nav-group>
             @endcan
 
-            @can('tasks.view')
+            @canany(['tasks.view', 'leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject'])
                 <x-nav-group label="Task">
-                    <x-nav-link :href="route('tasks.index', ['type' => 'common'])" :active="request()->routeIs('tasks.*') && request('type') !== 'calendar'" icon="clipboard">Common Task</x-nav-link>
-                    <x-nav-link :href="route('tasks.index', ['type' => 'calendar'])" :active="request()->routeIs('tasks.*') && request('type') === 'calendar'" icon="calendar-check">Calendar Task</x-nav-link>
-                    <x-nav-link :href="route('leave-requests.index')" :active="request()->routeIs('leave-requests.*')" icon="calendar-check">Leave Requests</x-nav-link>
+                    @can('tasks.view')
+                        <x-nav-link :href="route('tasks.index', ['type' => 'common'])" :active="request()->routeIs('tasks.*') && request('type') !== 'calendar'" icon="clipboard">Common Task</x-nav-link>
+                        <x-nav-link :href="route('tasks.index', ['type' => 'calendar'])" :active="request()->routeIs('tasks.*') && request('type') === 'calendar'" icon="calendar-check">Calendar Task</x-nav-link>
+                    @endcan
+                    @canany(['leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject'])
+                        <x-nav-link :href="route('leave-requests.index')" :active="request()->routeIs('leave-requests.*')" icon="calendar-check">Leave Requests</x-nav-link>
+                    @endcanany
                 </x-nav-group>
-            @endcan
+            @endcanany
 
             @canany(['finance.view', 'legal.view', 'audit.view', 'company_records.view'])
                 <x-nav-group label="Management">

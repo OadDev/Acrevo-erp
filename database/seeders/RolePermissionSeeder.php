@@ -39,11 +39,28 @@ class RolePermissionSeeder extends Seeder
         'hr' => [
             'employees.view', 'employees.create', 'employees.edit', 'employees.delete',
             'attendance.view', 'attendance.manage',
-            'payroll.view', 'payroll.manage',
+            'payroll.view', 'payroll.create', 'payroll.edit', 'payroll.process_payment',
             'benefits.manage',
             'executive_teams.view', 'executive_teams.manage',
             'worker_assignment.manage',
         ],
+        // Deliberately its own group, not folded into 'hr' - HR's '*' below
+        // must not pull this in automatically, so deleting a whole payroll
+        // record stays Admin-only by default (same as it always was)
+        // while still being a real, independently grantable permission.
+        'payroll_admin' => [
+            'payroll.delete',
+        ],
+        // Self-service permissions, each its own tickbox so Admin can grant
+        // "see your own attendance/payroll" (or leave View/Create/Approve/
+        // Reject) without that being bundled into tasks.view, which nearly
+        // every internal role already holds. See run() below for how a
+        // role that holds tasks.view/attendance.manage also gets the
+        // matching self-service permissions by default, preserving net
+        // access for every role already defined here.
+        'my_attendance' => ['my_attendance.view'],
+        'my_payroll' => ['my_payroll.view'],
+        'leave_requests' => ['leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject'],
         'executive' => [
             'assigned_work.view',
         ],
@@ -546,6 +563,19 @@ class RolePermissionSeeder extends Seeder
             foreach ($groups as $group => $selection) {
                 $groupPermissions = collect($this->permissionGroups[$group]);
                 $names = $names->merge($selection === '*' ? $groupPermissions : collect($selection));
+            }
+
+            // A role already trusted with tasks.view (self-service) or
+            // attendance.manage (reviewing leave) keeps the exact same net
+            // access now that My Attendance/My Payroll/Leave Request have
+            // their own dedicated permissions, instead of silently losing
+            // it the moment those stop riding on tasks.view/
+            // attendance.manage.
+            if ($names->contains('tasks.view')) {
+                $names = $names->merge(['my_attendance.view', 'my_payroll.view', 'leave_requests.view', 'leave_requests.create']);
+            }
+            if ($names->contains('attendance.manage')) {
+                $names = $names->merge(['leave_requests.approve', 'leave_requests.reject']);
             }
 
             $role->syncPermissions($names->unique()->values());
