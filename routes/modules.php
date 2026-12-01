@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\LoginActivityController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\LoginPageSettingController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -1024,6 +1025,9 @@ Route::middleware('permission:items.manage')->group(function () {
 Route::middleware('permission:activity_logs.view')->group(function () {
     Route::get('admin/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs.index');
     Route::get('admin/activity-logs/pdf', [ActivityLogController::class, 'pdf'])->name('admin.activity-logs.pdf');
+});
+Route::middleware('permission:audit_logs.view')->group(function () {
+    Route::get('admin/login-activities', [LoginActivityController::class, 'index'])->name('admin.login-activities.index');
 });
 Route::middleware('permission:system_settings.manage')->group(function () {
     Route::get('admin/settings/mail', [SettingsController::class, 'editMail'])->name('admin.settings.mail.edit');

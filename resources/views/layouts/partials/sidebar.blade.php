@@ -195,7 +195,7 @@
                 </x-nav-group>
             @endcan
 
-            @canany(['users.view', 'roles.view', 'activity_logs.view', 'tasks.manage', 'masters.manage', 'system_settings.manage', 'companies.manage', 'items.manage'])
+            @canany(['users.view', 'roles.view', 'activity_logs.view', 'audit_logs.view', 'tasks.manage', 'masters.manage', 'system_settings.manage', 'companies.manage', 'items.manage'])
                 <x-nav-group label="Administration">
                     @can('users.view')
                         <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')" icon="user-cog">Users</x-nav-link>
@@ -217,6 +217,9 @@
                     @endcan
                     @can('activity_logs.view')
                         <x-nav-link :href="route('admin.activity-logs.index')" :active="request()->routeIs('admin.activity-logs.*')" icon="history">Activity Logs</x-nav-link>
+                    @endcan
+                    @can('audit_logs.view')
+                        <x-nav-link :href="route('admin.login-activities.index')" :active="request()->routeIs('admin.login-activities.*')" icon="clock">Login Activity</x-nav-link>
                     @endcan
                     @can('system_settings.manage')
                         <x-nav-link :href="route('admin.settings.mail.edit')" :active="request()->routeIs('admin.settings.mail.*')" icon="mail">Mail Settings</x-nav-link>

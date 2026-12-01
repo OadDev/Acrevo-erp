@@ -4,10 +4,14 @@ namespace App\Providers;
 
 use App\Events\WorkOrderStatusChanged;
 use App\Listeners\NotifyWorkOrderStakeholders;
+use App\Listeners\RecordLoginActivity;
+use App\Listeners\RecordLogoutActivity;
 use App\Models\WorkOrder;
 use App\Observers\MediaActivityObserver;
 use App\Observers\WorkOrderObserver;
 use App\Support\MailSettings;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         Media::observe(MediaActivityObserver::class);
 
         Event::listen(WorkOrderStatusChanged::class, NotifyWorkOrderStakeholders::class);
+        Event::listen(Login::class, RecordLoginActivity::class);
+        Event::listen(Logout::class, RecordLogoutActivity::class);
 
         // mPDF needs a writable temp dir for image/font caching; storage/ isn't
         // deployed, so it must exist at runtime.
