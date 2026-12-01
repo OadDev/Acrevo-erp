@@ -30,6 +30,7 @@ use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\EnquiryFollowUpController;
 use App\Http\Controllers\ExecutiveTeamController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\InternalApprovalRequestController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\AuditController;
@@ -951,6 +952,30 @@ Route::middleware('permission:leave_requests.create')->group(function () {
 });
 Route::middleware('permission:leave_requests.approve|leave_requests.reject')->group(function () {
     Route::post('leave-requests/{leaveRequest}/review', [LeaveRequestController::class, 'review'])->name('leave-requests.review');
+});
+
+// Internal Approval Requests - a separate, non-work-order module from the
+// existing (work-order-scoped) App\Models\ApprovalRequest. Six
+// independently grantable permissions: view (the oversight list),
+// create_apply (send one), approve/modify/reject (respond to one sent to
+// you), and remove. The index route accepts any one of the first five
+// since each alone needs to reach the page (to see requests sent to/by
+// you, to send one, or to review one).
+Route::middleware('permission:internal_approval_requests.view|internal_approval_requests.create_apply|internal_approval_requests.approve|internal_approval_requests.modify|internal_approval_requests.reject')->group(function () {
+    Route::get('internal-approval-requests', [InternalApprovalRequestController::class, 'index'])->name('internal-approval-requests.index');
+});
+Route::middleware('permission:internal_approval_requests.create_apply')->group(function () {
+    Route::post('internal-approval-requests', [InternalApprovalRequestController::class, 'store'])->name('internal-approval-requests.store');
+    Route::put('internal-approval-requests/{internalApprovalRequest}/resubmit', [InternalApprovalRequestController::class, 'resubmit'])->name('internal-approval-requests.resubmit');
+});
+Route::middleware('permission:internal_approval_requests.approve|internal_approval_requests.modify|internal_approval_requests.reject')->group(function () {
+    Route::post('internal-approval-requests/{internalApprovalRequest}/review', [InternalApprovalRequestController::class, 'review'])->name('internal-approval-requests.review');
+});
+// Remove has its own permission, but destroy() also lets a requester
+// withdraw their own undecided request via create_apply alone - see
+// InternalApprovalRequestController::destroy().
+Route::middleware('permission:internal_approval_requests.remove|internal_approval_requests.create_apply')->group(function () {
+    Route::delete('internal-approval-requests/{internalApprovalRequest}', [InternalApprovalRequestController::class, 'destroy'])->name('internal-approval-requests.destroy');
 });
 
 /*

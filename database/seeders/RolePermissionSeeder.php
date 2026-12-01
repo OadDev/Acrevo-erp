@@ -81,6 +81,18 @@ class RolePermissionSeeder extends Seeder
         'my_attendance' => ['my_attendance.view'],
         'my_payroll' => ['my_payroll.view'],
         'leave_requests' => ['leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject'],
+        // A separate, non-work-order module from 'approval_requests' above -
+        // meant to be usable company-wide (any employee sending/receiving
+        // one), so every internal role below gets the first five by
+        // default; 'remove' (deleting someone else's request outright) is
+        // Admin-only, same as every other module's delete permission.
+        'internal_approval_requests' => [
+            'internal_approval_requests.view', 'internal_approval_requests.create_apply',
+            'internal_approval_requests.approve', 'internal_approval_requests.modify', 'internal_approval_requests.reject',
+        ],
+        'internal_approval_requests_admin' => [
+            'internal_approval_requests.remove',
+        ],
         'executive' => [
             'assigned_work.view',
         ],
@@ -259,6 +271,7 @@ class RolePermissionSeeder extends Seeder
             // old OR-fallback - granted directly now that the fallback is
             // gone, so net access is unchanged.
             'approval_requests' => '*',
+            'internal_approval_requests' => '*',
         ],
         'Marketing' => [
             'sales' => ['enquiries.view', 'enquiries.create', 'enquiries.edit', 'site_visits.view'],
@@ -266,6 +279,7 @@ class RolePermissionSeeder extends Seeder
             'admin' => ['global_search.use'],
             'tasks' => ['tasks.view', 'tasks.create'],
             'chat' => ['chat.access'],
+            'internal_approval_requests' => '*',
         ],
         'HR' => [
             'hr' => '*',
@@ -285,6 +299,7 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
         ],
         'Executive Team Leader' => [
             'executive' => '*',
@@ -340,6 +355,7 @@ class RolePermissionSeeder extends Seeder
             // Same net access the 'executive' group's old bundled
             // approval_requests.manage gave this role.
             'approval_requests' => '*',
+            'internal_approval_requests' => '*',
         ],
         'Worker' => [
             'executive' => ['assigned_work.view'],
@@ -359,6 +375,7 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => '*',
             'daily_progress' => '*',
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
         ],
         'QC Officer' => [
             'qc' => '*',
@@ -380,6 +397,7 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
         ],
         'Finance' => [
             'finance' => '*',
@@ -397,6 +415,7 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
             // Finance owns billing documents end to end, including delete
             // (correcting a wrongly-issued Tax Invoice) and the Item price
             // catalog - but not Company Profile setup, which stays
@@ -431,6 +450,7 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
             // Create + edit, but no assets.approve - edits go through the
             // AssetChangeRequest queue instead of applying immediately.
             // No delete/restore/update_status either.
@@ -464,6 +484,7 @@ class RolePermissionSeeder extends Seeder
             'reports' => ['reports.view'],
             'tasks' => ['tasks.view', 'tasks.create'],
             'chat' => ['chat.access'],
+            'internal_approval_requests' => '*',
         ],
         'Auditor' => [
             // Explicit list, not '*' - Auditor gets to create and edit
@@ -484,6 +505,7 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
         ],
         // Deliberately scoped to Progress & Media only - no daily_checklist
         // create/edit/delete, site_records.manage, approval_requests
@@ -509,6 +531,7 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => '*',
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
         ],
         'Client' => [
             'client_portal' => '*',
@@ -542,6 +565,8 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => '*',
             'daily_progress' => '*',
             'approval_requests' => '*',
+            'internal_approval_requests' => '*',
+            'internal_approval_requests_admin' => '*',
             'qc' => '*',
             'tickets' => '*',
             'finance' => '*',
