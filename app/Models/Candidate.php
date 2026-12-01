@@ -22,7 +22,8 @@ class Candidate extends Model implements HasMedia
     protected $fillable = [
         'name', 'phone', 'email', 'position_applied', 'department_id',
         'qualification', 'experience_summary', 'expected_salary',
-        'interview_date', 'interview_notes', 'status', 'employee_id', 'created_by',
+        'interview_date', 'interview_notes', 'status', 'hire_type',
+        'employee_id', 'user_id', 'created_by',
     ];
 
     protected function casts(): array
@@ -46,6 +47,11 @@ class Candidate extends Model implements HasMedia
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function createdBy(): BelongsTo

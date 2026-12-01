@@ -3,9 +3,24 @@
         <x-page-header title="Hire Candidate" :subtitle="$candidate->name" />
     </x-slot>
 
-    <x-card class="max-w-3xl">
+    <x-card class="max-w-3xl" x-data="{ hireAs: '{{ old('hire_as', 'worker') }}' }">
         <form method="POST" action="{{ route('candidates.hire', $candidate) }}">
             @csrf
+
+            <div class="mb-5">
+                <x-input-label value="Hire As" />
+                <div class="mt-1 flex gap-4 text-sm">
+                    <label class="inline-flex items-center gap-2">
+                        <input type="radio" name="hire_as" value="worker" x-model="hireAs" @checked(old('hire_as', 'worker') === 'worker')>
+                        Worker (no ERP login)
+                    </label>
+                    <label class="inline-flex items-center gap-2">
+                        <input type="radio" name="hire_as" value="erp_user" x-model="hireAs" @checked(old('hire_as') === 'erp_user')>
+                        ERP User (creates a login)
+                    </label>
+                </div>
+                <x-input-error :messages="$errors->get('hire_as')" class="mt-1" />
+            </div>
 
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
@@ -26,7 +41,20 @@
 
                 <div>
                     <x-input-label for="email" value="Email" />
-                    <x-text-input id="email" type="email" name="email" class="mt-1 block w-full" value="{{ old('email', $candidate->email) }}" />
+                    <x-text-input id="email" type="email" name="email" class="mt-1 block w-full" value="{{ old('email', $candidate->email) }}" :required="old('hire_as') === 'erp_user'" x-bind:required="hireAs === 'erp_user'" />
+                    <p class="mt-1 text-xs text-gray-400" x-show="hireAs === 'erp_user'" x-cloak>Required - this becomes the login email. A temporary password is generated and shown once the account is created.</p>
+                    <x-input-error :messages="$errors->get('email')" class="mt-1" />
+                </div>
+
+                <div x-show="hireAs === 'erp_user'" x-cloak>
+                    <x-input-label for="role" value="ERP Role" />
+                    <x-select-input id="role" name="role" class="mt-1 block w-full">
+                        <option value="">—</option>
+                        @foreach ($roles as $role)
+                            <option value="{{ $role->name }}" @selected(old('role') === $role->name)>{{ $role->name }}</option>
+                        @endforeach
+                    </x-select-input>
+                    <x-input-error :messages="$errors->get('role')" class="mt-1" />
                 </div>
 
                 <div>
@@ -80,7 +108,7 @@
 
             <div class="mt-6 flex justify-end gap-2">
                 <x-link-button :href="route('candidates.show', $candidate)" variant="secondary">Cancel</x-link-button>
-                <x-primary-button>Hire &amp; Add to Worker List</x-primary-button>
+                <x-primary-button x-text="hireAs === 'erp_user' ? 'Hire as ERP User' : 'Hire as Worker'">Hire</x-primary-button>
             </div>
         </form>
     </x-card>
