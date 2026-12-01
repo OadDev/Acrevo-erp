@@ -30,7 +30,7 @@ class QuotationMediaController extends Controller
 
     public function destroy(Quotation $quotation, Media $media): RedirectResponse
     {
-        $this->authorizeAdminOnly();
+        $this->authorizeAnyPermission('quotations.delete');
 
         abort_unless((string) $media->model_id === (string) $quotation->id, 404);
 

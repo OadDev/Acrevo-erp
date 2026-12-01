@@ -104,20 +104,57 @@ Route::middleware('permission:enquiries.view')->group(function () {
     Route::resource('enquiries', EnquiryController::class)->only(['show']);
 });
 
+// A single site_visits.view gate used to cover the whole resource, so
+// anyone who could merely see Site Visits could also schedule, edit,
+// complete, and (incidentally, though it was blocked again by the
+// hardcoded Admin-only check below) remove any of them. View is now
+// strictly read-only.
 Route::middleware('permission:site_visits.view')->group(function () {
-    Route::resource('site-visits', SiteVisitController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+    Route::resource('site-visits', SiteVisitController::class)->only(['index']);
+});
+Route::middleware('permission:site_visits.create')->group(function () {
+    Route::resource('site-visits', SiteVisitController::class)->only(['create', 'store']);
+});
+Route::middleware('permission:site_visits.edit')->group(function () {
+    Route::resource('site-visits', SiteVisitController::class)->only(['edit', 'update']);
     Route::post('site-visits/{siteVisit}/complete', [SiteVisitController::class, 'complete'])->name('site-visits.complete');
 });
+Route::middleware('permission:site_visits.delete')->group(function () {
+    Route::resource('site-visits', SiteVisitController::class)->only(['destroy']);
+});
 
+// Same fix as Site Visits above - quotations.view used to cover the whole
+// resource plus send/approve/reject/revise/media, so anyone who could see
+// a quotation could also send it to the client, approve/reject it, or
+// revise it. Each action now needs its own permission; View is strictly
+// read-only. The literal /create path must be registered before the
+// /{quotation} wildcard, so quotations.view's own 'show'/'pdf' routes are
+// registered last (same pitfall as Enquiries/Clients above).
 Route::middleware('permission:quotations.view')->group(function () {
-    Route::resource('quotations', QuotationController::class);
-    Route::post('quotations/{quotation}/send', [QuotationController::class, 'send'])->name('quotations.send');
-    Route::post('quotations/{quotation}/approve', [QuotationController::class, 'approve'])->name('quotations.approve');
-    Route::post('quotations/{quotation}/reject', [QuotationController::class, 'reject'])->name('quotations.reject');
-    Route::get('quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->name('quotations.pdf');
+    Route::resource('quotations', QuotationController::class)->only(['index']);
+});
+Route::middleware('permission:quotations.create')->group(function () {
+    Route::resource('quotations', QuotationController::class)->only(['create', 'store']);
+});
+Route::middleware('permission:quotations.edit')->group(function () {
+    Route::resource('quotations', QuotationController::class)->only(['edit', 'update']);
     Route::post('quotations/{quotation}/revise', [QuotationController::class, 'revise'])->name('quotations.revise');
     Route::post('quotations/{quotation}/media', [QuotationMediaController::class, 'store'])->name('quotations.media.store');
+});
+Route::middleware('permission:quotations.send')->group(function () {
+    Route::post('quotations/{quotation}/send', [QuotationController::class, 'send'])->name('quotations.send');
+});
+Route::middleware('permission:quotations.approve')->group(function () {
+    Route::post('quotations/{quotation}/approve', [QuotationController::class, 'approve'])->name('quotations.approve');
+    Route::post('quotations/{quotation}/reject', [QuotationController::class, 'reject'])->name('quotations.reject');
+});
+Route::middleware('permission:quotations.delete')->group(function () {
+    Route::resource('quotations', QuotationController::class)->only(['destroy']);
     Route::delete('quotations/{quotation}/media/{media}', [QuotationMediaController::class, 'destroy'])->name('quotations.media.destroy');
+});
+Route::middleware('permission:quotations.view')->group(function () {
+    Route::resource('quotations', QuotationController::class)->only(['show']);
+    Route::get('quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->name('quotations.pdf');
 });
 
 /*
