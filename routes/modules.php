@@ -32,6 +32,7 @@ use App\Http\Controllers\ExecutiveTeamController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\InternalApprovalRequestController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\PaymentApprovalRequestController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\MyPayrollController;
@@ -976,6 +977,32 @@ Route::middleware('permission:internal_approval_requests.approve|internal_approv
 // InternalApprovalRequestController::destroy().
 Route::middleware('permission:internal_approval_requests.remove|internal_approval_requests.create_apply')->group(function () {
     Route::delete('internal-approval-requests/{internalApprovalRequest}', [InternalApprovalRequestController::class, 'destroy'])->name('internal-approval-requests.destroy');
+});
+
+// Payment Approval Requests - routed to whichever Admin/Management user
+// gets to it first (not one named recipient, unlike Internal Approval
+// Requests above), with Finance additionally able to Mark as Paid once
+// approved. The index route doubles as the dashboard for reviewers and
+// the "my requests" list for requesters, so it accepts any permission
+// that alone needs to reach it.
+Route::middleware('permission:payment_approval_requests.view|payment_approval_requests.create|payment_approval_requests.approve|payment_approval_requests.reject|payment_approval_requests.request_clarification')->group(function () {
+    Route::get('payment-approval-requests', [PaymentApprovalRequestController::class, 'index'])->name('payment-approval-requests.index');
+});
+Route::middleware('permission:payment_approval_requests.create')->group(function () {
+    Route::post('payment-approval-requests', [PaymentApprovalRequestController::class, 'store'])->name('payment-approval-requests.store');
+    Route::put('payment-approval-requests/{paymentApprovalRequest}/resubmit', [PaymentApprovalRequestController::class, 'resubmit'])->name('payment-approval-requests.resubmit');
+});
+Route::middleware('permission:payment_approval_requests.approve|payment_approval_requests.reject|payment_approval_requests.request_clarification')->group(function () {
+    Route::post('payment-approval-requests/{paymentApprovalRequest}/review', [PaymentApprovalRequestController::class, 'review'])->name('payment-approval-requests.review');
+});
+Route::middleware('permission:payment_approval_requests.mark_paid')->group(function () {
+    Route::post('payment-approval-requests/{paymentApprovalRequest}/mark-paid', [PaymentApprovalRequestController::class, 'markPaid'])->name('payment-approval-requests.mark-paid');
+});
+// Remove has its own permission, but destroy() also lets a requester
+// withdraw their own undecided request via create alone - see
+// PaymentApprovalRequestController::destroy().
+Route::middleware('permission:payment_approval_requests.remove|payment_approval_requests.create')->group(function () {
+    Route::delete('payment-approval-requests/{paymentApprovalRequest}', [PaymentApprovalRequestController::class, 'destroy'])->name('payment-approval-requests.destroy');
 });
 
 /*

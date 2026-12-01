@@ -93,6 +93,25 @@ class RolePermissionSeeder extends Seeder
         'internal_approval_requests_admin' => [
             'internal_approval_requests.remove',
         ],
+        // View/create are company-wide (anyone might need to raise one),
+        // same as internal_approval_requests above, but who decides it is
+        // deliberately narrow - per the brief, these go to Admin/Management
+        // only, granted separately below via 'payment_approval_requests_review'.
+        'payment_approval_requests' => [
+            'payment_approval_requests.view', 'payment_approval_requests.create',
+        ],
+        'payment_approval_requests_review' => [
+            'payment_approval_requests.approve', 'payment_approval_requests.reject', 'payment_approval_requests.request_clarification',
+        ],
+        // Finance is who actually disburses an approved payment, so it
+        // gets this independently of the review group above - Admin gets
+        // both regardless, same as every module.
+        'payment_approval_requests_mark_paid' => [
+            'payment_approval_requests.mark_paid',
+        ],
+        'payment_approval_requests_admin' => [
+            'payment_approval_requests.remove',
+        ],
         'executive' => [
             'assigned_work.view',
         ],
@@ -272,6 +291,7 @@ class RolePermissionSeeder extends Seeder
             // gone, so net access is unchanged.
             'approval_requests' => '*',
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Marketing' => [
             'sales' => ['enquiries.view', 'enquiries.create', 'enquiries.edit', 'site_visits.view'],
@@ -280,6 +300,7 @@ class RolePermissionSeeder extends Seeder
             'tasks' => ['tasks.view', 'tasks.create'],
             'chat' => ['chat.access'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'HR' => [
             'hr' => '*',
@@ -300,6 +321,7 @@ class RolePermissionSeeder extends Seeder
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Executive Team Leader' => [
             'executive' => '*',
@@ -356,6 +378,7 @@ class RolePermissionSeeder extends Seeder
             // approval_requests.manage gave this role.
             'approval_requests' => '*',
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Worker' => [
             'executive' => ['assigned_work.view'],
@@ -376,6 +399,7 @@ class RolePermissionSeeder extends Seeder
             'daily_progress' => '*',
             'approval_requests' => ['approval_requests.view'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'QC Officer' => [
             'qc' => '*',
@@ -398,6 +422,7 @@ class RolePermissionSeeder extends Seeder
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Finance' => [
             'finance' => '*',
@@ -416,6 +441,8 @@ class RolePermissionSeeder extends Seeder
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
+            'payment_approval_requests_mark_paid' => '*',
             // Finance owns billing documents end to end, including delete
             // (correcting a wrongly-issued Tax Invoice) and the Item price
             // catalog - but not Company Profile setup, which stays
@@ -451,6 +478,8 @@ class RolePermissionSeeder extends Seeder
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
+            'payment_approval_requests_review' => '*',
             // Create + edit, but no assets.approve - edits go through the
             // AssetChangeRequest queue instead of applying immediately.
             // No delete/restore/update_status either.
@@ -485,6 +514,7 @@ class RolePermissionSeeder extends Seeder
             'tasks' => ['tasks.view', 'tasks.create'],
             'chat' => ['chat.access'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Auditor' => [
             // Explicit list, not '*' - Auditor gets to create and edit
@@ -506,6 +536,7 @@ class RolePermissionSeeder extends Seeder
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         // Deliberately scoped to Progress & Media only - no daily_checklist
         // create/edit/delete, site_records.manage, approval_requests
@@ -532,6 +563,7 @@ class RolePermissionSeeder extends Seeder
             'daily_progress' => '*',
             'approval_requests' => ['approval_requests.view'],
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Client' => [
             'client_portal' => '*',
@@ -566,6 +598,10 @@ class RolePermissionSeeder extends Seeder
             'daily_progress' => '*',
             'approval_requests' => '*',
             'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
+            'payment_approval_requests_review' => '*',
+            'payment_approval_requests_mark_paid' => '*',
+            'payment_approval_requests_admin' => '*',
             'internal_approval_requests_admin' => '*',
             'qc' => '*',
             'tickets' => '*',
