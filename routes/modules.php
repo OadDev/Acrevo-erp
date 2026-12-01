@@ -1035,6 +1035,8 @@ Route::middleware('permission:system_settings.manage')->group(function () {
     Route::post('admin/settings/mail/test', [SettingsController::class, 'sendTest'])->name('admin.settings.mail.test');
     Route::get('admin/settings/login-page', [LoginPageSettingController::class, 'edit'])->name('admin.settings.login-page.edit');
     Route::put('admin/settings/login-page', [LoginPageSettingController::class, 'update'])->name('admin.settings.login-page.update');
+    Route::get('admin/settings/wfh-auto-logout', [SettingsController::class, 'editWfhAutoLogout'])->name('admin.settings.wfh-auto-logout.edit');
+    Route::put('admin/settings/wfh-auto-logout', [SettingsController::class, 'updateWfhAutoLogout'])->name('admin.settings.wfh-auto-logout.update');
 });
 
 /*

@@ -49,6 +49,10 @@ class LoginActivityTrackingTest extends TestCase
             ])
             ->assertRedirect(route('dashboard', absolute: false));
 
+        // Exactly one row for this login - not two, however many times the
+        // Login event happens to actually fire for it under the hood.
+        $this->assertSame(1, LoginActivity::where('user_id', $user->id)->count());
+
         $activity = LoginActivity::where('user_id', $user->id)->firstOrFail();
         $this->assertSame('Sales Person', $activity->user_name);
         $this->assertSame('Sales', $activity->role_name);

@@ -26,18 +26,20 @@ class LoginActivity extends Model
     }
 
     /**
-     * The persisted status only ever says "active" (still logged in, as
-     * far as an explicit logout goes) or "logged_out" (a real logout
-     * happened). A session that never explicitly logged out but is older
-     * than the app's own session lifetime was, in practice, interrupted -
-     * the browser closed, the device lost power, or it simply expired -
-     * computed here rather than by a scheduled job, so it doesn't depend
-     * on one being configured on whatever server this is deployed to.
+     * The persisted status says "active" (still logged in, as far as an
+     * explicit logout goes), "logged_out" (a real logout happened), or
+     * "auto_logout_inactivity" (the WFH idle-logout middleware forced it
+     * closed - see App\Support\WfhAutoLogout). A session still "active"
+     * but older than the app's own session lifetime was, in practice,
+     * interrupted - the browser closed, the device lost power, or it
+     * simply expired - computed here rather than by a scheduled job, so
+     * it doesn't depend on one being configured on whatever server this
+     * is deployed to.
      */
     public function effectiveStatus(): string
     {
-        if ($this->status === 'logged_out') {
-            return 'logged_out';
+        if (in_array($this->status, ['logged_out', 'auto_logout_inactivity'], true)) {
+            return $this->status;
         }
 
         $expiresAt = $this->login_at->copy()->addMinutes((int) config('session.lifetime'));
@@ -49,6 +51,7 @@ class LoginActivity extends Model
     {
         return match ($this->effectiveStatus()) {
             'logged_out' => 'Logged Out',
+            'auto_logout_inactivity' => 'Auto Logout — Inactivity',
             'interrupted' => 'Interrupted / Auto-Expired',
             default => 'Active',
         };
@@ -59,7 +62,7 @@ class LoginActivity extends Model
         $end = $this->logout_at ?? now();
         $seconds = $this->login_at->diffInSeconds($end);
 
-        if ($this->status !== 'logged_out' && $this->effectiveStatus() === 'interrupted') {
+        if (! in_array($this->status, ['logged_out', 'auto_logout_inactivity'], true) && $this->effectiveStatus() === 'interrupted') {
             // The session was never explicitly closed, so "duration" past
             // its own lifetime isn't a real measurement of how long
             // someone was active - cap the displayed figure there instead

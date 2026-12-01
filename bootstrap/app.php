@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\SwitchDemoDatabaseConnection::class,
             \App\Http\Middleware\RestrictDemoOwnAccount::class,
+            \App\Http\Middleware\EnforceWfhIdleLogout::class,
         ]);
 
         // SubstituteBindings (route model binding, e.g. {client}) is one of

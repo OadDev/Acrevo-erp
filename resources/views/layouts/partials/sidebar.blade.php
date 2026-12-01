@@ -224,6 +224,7 @@
                     @can('system_settings.manage')
                         <x-nav-link :href="route('admin.settings.mail.edit')" :active="request()->routeIs('admin.settings.mail.*')" icon="mail">Mail Settings</x-nav-link>
                         <x-nav-link :href="route('admin.settings.login-page.edit')" :active="request()->routeIs('admin.settings.login-page.*')" icon="image">Login Page</x-nav-link>
+                        <x-nav-link :href="route('admin.settings.wfh-auto-logout.edit')" :active="request()->routeIs('admin.settings.wfh-auto-logout.*')" icon="clock">WFH Auto-Logout</x-nav-link>
                     @endcan
                 </x-nav-group>
             @endcanany
