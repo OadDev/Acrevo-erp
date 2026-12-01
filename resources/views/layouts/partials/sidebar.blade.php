@@ -136,7 +136,7 @@
                 </x-nav-group>
             @endcan
 
-            @canany(['tasks.view', 'leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject'])
+            @canany(['tasks.view', 'leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject', 'internal_approval_requests.view', 'internal_approval_requests.create_apply', 'internal_approval_requests.approve', 'internal_approval_requests.modify', 'internal_approval_requests.reject'])
                 <x-nav-group label="Task">
                     @can('tasks.view')
                         <x-nav-link :href="route('tasks.index', ['type' => 'common'])" :active="request()->routeIs('tasks.*') && request('type') !== 'calendar'" icon="clipboard">Common Task</x-nav-link>
@@ -144,6 +144,9 @@
                     @endcan
                     @canany(['leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject'])
                         <x-nav-link :href="route('leave-requests.index')" :active="request()->routeIs('leave-requests.*')" icon="calendar-check">Leave Requests</x-nav-link>
+                    @endcanany
+                    @canany(['internal_approval_requests.view', 'internal_approval_requests.create_apply', 'internal_approval_requests.approve', 'internal_approval_requests.modify', 'internal_approval_requests.reject'])
+                        <x-nav-link :href="route('internal-approval-requests.index')" :active="request()->routeIs('internal-approval-requests.*')" icon="check-circle">Internal Approval Requests</x-nav-link>
                     @endcanany
                 </x-nav-group>
             @endcanany
