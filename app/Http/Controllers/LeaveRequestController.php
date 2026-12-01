@@ -13,9 +13,13 @@ class LeaveRequestController extends Controller
     {
         $user = $request->user();
         $employee = $user->employee;
-        $canReview = $user->can('attendance.manage');
+        $canApprove = $user->can('leave_requests.approve');
+        $canReject = $user->can('leave_requests.reject');
+        $canReview = $canApprove || $canReject;
+        $canView = $user->can('leave_requests.view');
+        $canCreate = $user->can('leave_requests.create');
 
-        $myRequests = $employee
+        $myRequests = ($employee && $canView)
             ? LeaveRequest::where('employee_id', $employee->id)->latest('from_date')->get()
             : collect();
 
@@ -27,11 +31,13 @@ class LeaveRequestController extends Controller
                 ->withQueryString()
             : null;
 
-        return view('leave-requests.index', compact('myRequests', 'allRequests', 'canReview', 'employee'));
+        return view('leave-requests.index', compact('myRequests', 'allRequests', 'canReview', 'canApprove', 'canReject', 'canView', 'canCreate', 'employee'));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()->can('leave_requests.create'), 403);
+
         $employee = $request->user()->employee;
 
         abort_unless($employee, 403, 'No worker/employee profile is linked to your account yet - ask an Admin to link one before requesting leave.');
@@ -54,12 +60,16 @@ class LeaveRequestController extends Controller
 
     public function review(Request $request, LeaveRequest $leaveRequest): RedirectResponse
     {
-        abort_unless($request->user()->can('attendance.manage'), 403);
-
         $data = $request->validate([
             'status' => ['required', 'in:approved,rejected'],
             'review_remarks' => ['nullable', 'string'],
         ]);
+
+        // Approve and Reject are independently grantable - holding one
+        // doesn't imply the other, so each checks its own permission
+        // rather than the single attendance.manage this used to share.
+        $ability = $data['status'] === 'approved' ? 'leave_requests.approve' : 'leave_requests.reject';
+        abort_unless($request->user()->can($ability), 403);
 
         $leaveRequest->update($data + [
             'reviewed_by' => $request->user()->id,
@@ -73,13 +83,14 @@ class LeaveRequestController extends Controller
     {
         $user = $request->user();
         $employee = $user->employee;
-        $canManage = $user->can('attendance.manage');
+        $canManage = $user->can('leave_requests.approve') || $user->can('leave_requests.reject');
 
-        // Admin/HR can remove any leave request regardless of status. Anyone
-        // else can only withdraw their own request, and only while it's
-        // still pending - once reviewed, that decision stands.
+        // Whoever can review requests can also remove any of them,
+        // regardless of status. Anyone else can only withdraw their own
+        // request, and only while it's still pending - once reviewed, that
+        // decision stands.
         if (! $canManage) {
-            abort_unless($employee && $leaveRequest->employee_id === $employee->id, 403);
+            abort_unless($user->can('leave_requests.create') && $employee && $leaveRequest->employee_id === $employee->id, 403);
             abort_unless($leaveRequest->status === 'pending', 422, 'This request has already been reviewed and can no longer be withdrawn.');
         }
 

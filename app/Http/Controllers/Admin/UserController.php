@@ -113,11 +113,19 @@ class UserController extends Controller
 
     /**
      * Keeps the linked Employee's basic details in sync on every save, for
-     * any role in EMPLOYEE_LINKED_ROLES.
+     * any role in EMPLOYEE_LINKED_ROLES - or any custom role an Admin has
+     * since created (anything not in Employee::BUILT_IN_ROLES), so a
+     * freshly created role isn't invisible to HR > Attendance/Payroll just
+     * because nobody could have named it in this list in advance. A named
+     * built-in role deliberately left out of EMPLOYEE_LINKED_ROLES (Admin,
+     * Legal, Sub Contractor, Client, Demo) stays out.
      */
     private function syncLinkedEmployeeRecord(User $user, array $data): void
     {
-        if (! in_array($data['role'], self::EMPLOYEE_LINKED_ROLES, true)) {
+        $isKnownLinkedRole = in_array($data['role'], self::EMPLOYEE_LINKED_ROLES, true);
+        $isCustomRole = ! in_array($data['role'], Employee::BUILT_IN_ROLES, true);
+
+        if (! $isKnownLinkedRole && ! $isCustomRole) {
             return;
         }
 

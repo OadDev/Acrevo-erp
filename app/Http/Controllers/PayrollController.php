@@ -142,6 +142,21 @@ class PayrollController extends Controller
         return $pdf->download($filename);
     }
 
+    /**
+     * Whether $employeeId already has a Payroll row for $month/$year - the
+     * difference between store()/generateFromAttendance() correcting an
+     * existing entry (payroll.edit) versus creating a brand new one
+     * (payroll.create), since both actions share the same updateOrCreate()
+     * call and therefore the same form/route.
+     */
+    private function requireCreateOrEditPermission(Request $request, int $employeeId, int $month, int $year): void
+    {
+        $exists = Payroll::where('employee_id', $employeeId)->where('month', $month)->where('year', $year)->exists();
+        $permission = $exists ? 'payroll.edit' : 'payroll.create';
+
+        abort_unless($request->user()->can($permission), 403, 'You do not have permission to '.($exists ? 'edit' : 'create').' payroll entries.');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -156,6 +171,8 @@ class PayrollController extends Controller
             'incentive' => ['nullable', 'numeric', 'min:0'],
             'other_payments' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        $this->requireCreateOrEditPermission($request, (int) $data['employee_id'], (int) $data['month'], (int) $data['year']);
 
         // Blank optional fields arrive here as null (ConvertEmptyStringsToNull
         // + the 'nullable' rule above), but the payrolls table columns are
@@ -195,6 +212,8 @@ class PayrollController extends Controller
 
     public function recordPayment(Request $request, Payroll $payroll): RedirectResponse
     {
+        $this->authorizeAnyPermission('payroll.process_payment');
+
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:'.max($payroll->remaining(), 0.01)],
             'paid_on' => ['nullable', 'date'],
@@ -221,6 +240,8 @@ class PayrollController extends Controller
 
     public function destroyPayment(Payroll $payroll, PayrollPayment $payment): RedirectResponse
     {
+        $this->authorizeAnyPermission('payroll.process_payment');
+
         abort_unless($payment->payroll_id === $payroll->id, 404);
 
         $payment->delete();
@@ -258,6 +279,8 @@ class PayrollController extends Controller
             'other_payments' => ['nullable', 'numeric', 'min:0'],
             'deductions' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        $this->requireCreateOrEditPermission($request, (int) $data['employee_id'], (int) $data['month'], (int) $data['year']);
 
         $attendance = Attendance::where('employee_id', $data['employee_id'])
             ->whereMonth('date', $data['month'])
@@ -298,7 +321,7 @@ class PayrollController extends Controller
 
     public function destroy(Payroll $payroll): RedirectResponse
     {
-        $this->authorizeAdminOnly();
+        $this->authorizeAnyPermission('payroll.delete');
 
         $payroll->delete();
 

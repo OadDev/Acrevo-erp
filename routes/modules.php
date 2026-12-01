@@ -474,13 +474,15 @@ Route::middleware('permission:assigned_work.view')->group(function () {
     Route::get('my-work-orders', [MyWorkOrderController::class, 'index'])->name('my-work-orders.index');
     Route::get('my-work-orders/{workOrder}', [MyWorkOrderController::class, 'show'])->name('my-work-orders.show');
 });
-// tasks.view is held by every internal staff role (Sales, HR, Finance, QC
-// Officer, Executive Team Leader, Worker, ...) - not just the roles with
-// assigned_work.view - so any employee-linked staff member can reach their
-// own payroll self-service page, not only Workers/Executive Team.
-Route::middleware('permission:tasks.view')->group(function () {
+// Dedicated self-service permissions, independently grantable per role or
+// user, rather than riding on tasks.view (which every internal role holds
+// regardless of whether Admin actually wants them seeing their own
+// attendance/payroll).
+Route::middleware('permission:my_payroll.view')->group(function () {
     Route::get('my-payroll', [MyPayrollController::class, 'index'])->name('my-payroll.index');
     Route::get('my-payroll/{payroll}/pdf', [MyPayrollController::class, 'pdf'])->name('my-payroll.pdf');
+});
+Route::middleware('permission:my_attendance.view')->group(function () {
     Route::get('my-attendance', [MyAttendanceController::class, 'index'])->name('my-attendance.index');
 });
 
@@ -505,6 +507,12 @@ Route::middleware('permission:attendance.view')->group(function () {
     Route::post('attendance', [AttendanceController::class, 'store'])->name('attendance.store');
     Route::get('attendance/pdf', [AttendanceController::class, 'pdf'])->name('attendance.pdf');
 });
+// Payroll View is read-only - Create/Edit (store() and
+// generate-from-attendance() tell which of the two applies by whether a
+// payroll row already exists for that employee/month/year), Delete, and
+// Payment/Process Payment are separate, independently grantable
+// permissions, checked inside PayrollController itself since which one
+// applies to store()/generate-from-attendance() depends on existing data.
 Route::middleware('permission:payroll.view')->group(function () {
     Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
     Route::get('payroll/employees', [PayrollController::class, 'employeeIndex'])->name('payroll.employee-index');
@@ -848,11 +856,21 @@ Route::middleware('permission:tasks.view')->group(function () {
     Route::post('tasks/{task}/delay', [TaskController::class, 'reportDelay'])->name('tasks.delay');
     Route::post('tasks/{task}/verify', [TaskController::class, 'verify'])->name('tasks.verify');
     Route::post('tasks/{task}/retask', [TaskController::class, 'retask'])->name('tasks.retask');
-
+});
+// Leave Request has its own four independently grantable permissions
+// (view own / create / approve / reject) rather than riding on tasks.view
+// and attendance.manage - the index route accepts any one of them since
+// each ability alone needs to reach the page (to see their own requests,
+// to submit one, or to review others').
+Route::middleware('permission:leave_requests.view|leave_requests.create|leave_requests.approve|leave_requests.reject')->group(function () {
     Route::get('leave-requests', [LeaveRequestController::class, 'index'])->name('leave-requests.index');
-    Route::post('leave-requests', [LeaveRequestController::class, 'store'])->name('leave-requests.store');
-    Route::post('leave-requests/{leaveRequest}/review', [LeaveRequestController::class, 'review'])->name('leave-requests.review');
     Route::delete('leave-requests/{leaveRequest}', [LeaveRequestController::class, 'destroy'])->name('leave-requests.destroy');
+});
+Route::middleware('permission:leave_requests.create')->group(function () {
+    Route::post('leave-requests', [LeaveRequestController::class, 'store'])->name('leave-requests.store');
+});
+Route::middleware('permission:leave_requests.approve|leave_requests.reject')->group(function () {
+    Route::post('leave-requests/{leaveRequest}/review', [LeaveRequestController::class, 'review'])->name('leave-requests.review');
 });
 
 /*
