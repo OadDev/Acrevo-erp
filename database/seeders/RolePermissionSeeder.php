@@ -28,7 +28,7 @@ class RolePermissionSeeder extends Seeder
             'system_settings.manage',
         ],
         'sales' => [
-            'enquiries.view', 'enquiries.create', 'enquiries.edit', 'enquiries.delete',
+            'enquiries.view', 'enquiries.create', 'enquiries.edit',
             'site_visits.view', 'site_visits.create', 'site_visits.edit',
             'quotations.view', 'quotations.create', 'quotations.edit', 'quotations.send', 'quotations.approve',
             'work_orders.view', 'work_orders.create', 'work_orders.edit', 'work_orders.cancel',
@@ -50,6 +50,16 @@ class RolePermissionSeeder extends Seeder
         // while still being a real, independently grantable permission.
         'payroll_admin' => [
             'payroll.delete',
+        ],
+        // Same reasoning as payroll_admin above: enquiries.delete used to be
+        // hardcoded to Admin-only regardless of what permission a role
+        // held, including Sales' 'sales' => '*' wildcard below. Kept out of
+        // the 'sales' group so that wildcard doesn't silently hand it out -
+        // Admin keeps it (every permission, via the top-level '*' role
+        // selector), everyone else's net access is unchanged, and it's a
+        // real, independently grantable permission from here on.
+        'enquiries_admin' => [
+            'enquiries.delete',
         ],
         // Self-service permissions, each its own tickbox so Admin can grant
         // "see your own attendance/payroll" (or leave View/Create/Approve/
@@ -126,7 +136,7 @@ class RolePermissionSeeder extends Seeder
             'client_records.view',
         ],
         'clients' => [
-            'clients.manage',
+            'clients.view', 'clients.create', 'clients.manage',
         ],
         // Verification/Equipment-Request permissions are added as those
         // features are built, not pre-declared here - a permission
@@ -588,6 +598,14 @@ class RolePermissionSeeder extends Seeder
             // per role/user without touching work_orders.view itself.
             if ($names->contains('work_orders.view')) {
                 $names = $names->merge(['work_orders.client_details_view']);
+            }
+            // The Clients menu and New Client button used to be shown to
+            // anyone who could see Enquiries at all, with no permission of
+            // their own. Keep that net access, now via dedicated
+            // clients.view/clients.create permissions Admin can later
+            // revoke per role/user without touching enquiries.view itself.
+            if ($names->contains('enquiries.view')) {
+                $names = $names->merge(['clients.view', 'clients.create']);
             }
 
             $role->syncPermissions($names->unique()->values());

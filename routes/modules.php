@@ -78,9 +78,30 @@ use Illuminate\Support\Facades\Route;
 | Sales & Marketing
 |--------------------------------------------------------------------------
 */
+// A single enquiries.view gate used to cover the whole resource, which
+// also let anyone with just that permission create, edit, and delete any
+// enquiry (and, via the clients.* routes below, browse/create Clients
+// too). Each action now needs its own permission, including a delete
+// permission independent of Admin-only hardcoding. The literal /create
+// and /{enquiry}/edit paths must be registered before the /{enquiry}
+// wildcard below, or Laravel's route matching binds them to the model
+// parameter first (see the /sites/create note further down this file for
+// the same pitfall).
 Route::middleware('permission:enquiries.view')->group(function () {
-    Route::resource('enquiries', EnquiryController::class);
+    Route::resource('enquiries', EnquiryController::class)->only(['index']);
+});
+Route::middleware('permission:enquiries.create')->group(function () {
+    Route::resource('enquiries', EnquiryController::class)->only(['create', 'store']);
+});
+Route::middleware('permission:enquiries.edit')->group(function () {
+    Route::resource('enquiries', EnquiryController::class)->only(['edit', 'update']);
     Route::post('enquiries/{enquiry}/follow-ups', [EnquiryFollowUpController::class, 'store'])->name('enquiries.follow-ups.store');
+});
+Route::middleware('permission:enquiries.delete')->group(function () {
+    Route::resource('enquiries', EnquiryController::class)->only(['destroy']);
+});
+Route::middleware('permission:enquiries.view')->group(function () {
+    Route::resource('enquiries', EnquiryController::class)->only(['show']);
 });
 
 Route::middleware('permission:site_visits.view')->group(function () {
@@ -168,17 +189,29 @@ Route::middleware('permission:delivery_challans.view')->group(function () {
     Route::get('delivery-challans/{deliveryChallan}/pdf', [DeliveryChallanController::class, 'pdf'])->name('delivery-challans.pdf');
 });
 
-Route::middleware('permission:enquiries.view')->group(function () {
-    Route::resource('clients', ClientController::class)->only(['index', 'create', 'store', 'show']);
+// Clients used to ride on enquiries.view too - anyone with just the
+// Enquiry permission got the full Clients menu and New Client button for
+// free. Clients.view/create are their own permissions now, granted by
+// migration to whoever already has enquiries.view so net access today
+// doesn't change, but independently revocable from here on. As with
+// Enquiries above, the literal /create path must be registered before
+// the /{client} wildcard, so clients.view's own 'show' route is
+// registered last, after clients.create's.
+Route::middleware('permission:clients.view')->group(function () {
+    Route::resource('clients', ClientController::class)->only(['index']);
+});
+Route::middleware('permission:clients.create')->group(function () {
+    Route::resource('clients', ClientController::class)->only(['create', 'store']);
 });
 // Edit/remove and portal access/permissions are split out from the plain
-// enquiries.view gate above - Sales and Marketing both need enquiries.view
-// for the Enquiry module and were incidentally getting full Client
-// management through it. clients.manage is Admin-only.
+// clients.view/create gates above - clients.manage is Admin-only.
 Route::middleware('permission:clients.manage')->group(function () {
     Route::resource('clients', ClientController::class)->only(['edit', 'update', 'destroy']);
     Route::post('clients/{client}/portal-access', [ClientController::class, 'generatePortalAccess'])->name('clients.portal-access');
     Route::put('clients/{client}/portal-permissions', [ClientController::class, 'updatePortalPermissions'])->name('clients.portal-permissions');
+});
+Route::middleware('permission:clients.view')->group(function () {
+    Route::resource('clients', ClientController::class)->only(['show']);
 });
 
 // The literal /sites/create path must be registered before the /sites/{site}
