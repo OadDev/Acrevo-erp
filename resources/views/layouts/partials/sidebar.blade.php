@@ -151,11 +151,14 @@
                 </x-nav-group>
             @endcanany
 
-            @canany(['finance.view', 'legal.view', 'audit.view', 'company_records.view'])
+            @canany(['finance.view', 'legal.view', 'audit.view', 'company_records.view', 'payment_approval_requests.view', 'payment_approval_requests.create', 'payment_approval_requests.approve', 'payment_approval_requests.reject', 'payment_approval_requests.request_clarification'])
                 <x-nav-group label="Management">
                     @can('finance.view')
                         <x-nav-link :href="route('finance.index')" :active="request()->routeIs('finance.*')" icon="banknote">Finance</x-nav-link>
                     @endcan
+                    @canany(['payment_approval_requests.view', 'payment_approval_requests.create', 'payment_approval_requests.approve', 'payment_approval_requests.reject', 'payment_approval_requests.request_clarification'])
+                        <x-nav-link :href="route('payment-approval-requests.index')" :active="request()->routeIs('payment-approval-requests.*')" icon="wallet">Payment Approval Requests</x-nav-link>
+                    @endcanany
                     @can('legal.view')
                         <x-nav-link :href="route('legal.index')" :active="request()->routeIs('legal.*')" icon="scale">Legal</x-nav-link>
                     @endcan
