@@ -113,6 +113,26 @@
             </script>
         @endcan
 
+        @if (\App\Support\WfhAutoLogout::appliesTo(auth()->user()))
+            <script>
+                window.wfhAutoLogout = {
+                    enabled: true,
+                    idleMinutes: {{ \App\Support\WfhAutoLogout::idleMinutes() }},
+                };
+            </script>
+            <div x-data="wfhIdleLogout()" x-show="warning" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+                <div class="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Still there?</h3>
+                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                        You'll be logged out due to inactivity in <span class="font-semibold" x-text="secondsLeft"></span> seconds.
+                    </p>
+                    <button type="button" @click="stayLoggedIn()" class="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                        Stay Logged In
+                    </button>
+                </div>
+            </div>
+        @endif
+
         <script>
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function () {

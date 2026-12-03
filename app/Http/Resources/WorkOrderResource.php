@@ -16,10 +16,13 @@ class WorkOrderResource extends JsonResource
             'status' => $this->status,
             'priority' => $this->priority,
             'execution_way' => $this->execution_way,
-            'client' => $this->whenLoaded('client', fn () => [
-                'id' => $this->client->id,
-                'name' => $this->client->name,
-            ]),
+            'client' => $this->when(
+                $this->relationLoaded('client') && $request->user()?->can('work_orders.client_details_view'),
+                fn () => [
+                    'id' => $this->client->id,
+                    'name' => $this->client->name,
+                ]
+            ),
             'site' => $this->whenLoaded('site', fn () => $this->site ? [
                 'id' => $this->site->id,
                 'site_no' => $this->site->site_no,

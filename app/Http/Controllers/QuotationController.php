@@ -168,7 +168,7 @@ class QuotationController extends Controller
 
     public function destroy(Quotation $quotation): RedirectResponse
     {
-        $this->authorizeAdminOnly();
+        $this->authorizeAnyPermission('quotations.delete');
 
         $remainingWorkOrders = $quotation->workOrders()->count();
         abort_if($remainingWorkOrders > 0, 422, "This quotation has {$remainingWorkOrders} work order(s). Remove them before removing the quotation.");

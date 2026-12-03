@@ -26,9 +26,11 @@ class ReportController extends Controller
         return view('reports.index', compact('summary'));
     }
 
-    public function exportWorkOrders(): BinaryFileResponse
+    public function exportWorkOrders(Request $request): BinaryFileResponse
     {
-        return Excel::download(new WorkOrdersExport, 'work-orders.xlsx');
+        $includeClient = $request->user()->can('work_orders.client_details_view');
+
+        return Excel::download(new WorkOrdersExport($includeClient), 'work-orders.xlsx');
     }
 
     public function exportPayroll(Request $request): BinaryFileResponse

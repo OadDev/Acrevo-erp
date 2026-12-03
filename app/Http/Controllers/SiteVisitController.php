@@ -73,7 +73,7 @@ class SiteVisitController extends Controller
 
     public function destroy(SiteVisit $siteVisit): RedirectResponse
     {
-        $this->authorizeAdminOnly();
+        $this->authorizeAnyPermission('site_visits.delete');
 
         $siteVisit->delete();
 

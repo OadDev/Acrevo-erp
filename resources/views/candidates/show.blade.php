@@ -32,7 +32,10 @@
                 <div><dt class="text-gray-400">Experience</dt><dd class="whitespace-pre-line text-gray-800 dark:text-gray-200">{{ $candidate->experience_summary ?: '—' }}</dd></div>
                 <div><dt class="text-gray-400">Recorded By</dt><dd class="text-gray-800 dark:text-gray-200">{{ $candidate->createdBy?->name ?? '—' }}</dd></div>
                 @if ($candidate->status === 'hired' && $candidate->employee)
-                    <div><dt class="text-gray-400">Hired As</dt><dd><a href="{{ route('employees.show', $candidate->employee) }}" class="text-indigo-600 hover:underline">{{ $candidate->employee->name }}</a></dd></div>
+                    <div><dt class="text-gray-400">Hired As</dt><dd><a href="{{ route('employees.show', $candidate->employee) }}" class="text-indigo-600 hover:underline">{{ $candidate->employee->name }}</a> ({{ $candidate->hire_type === 'erp_user' ? 'ERP User' : 'Worker' }})</dd></div>
+                @endif
+                @if ($candidate->user)
+                    <div><dt class="text-gray-400">ERP Login</dt><dd class="text-gray-800 dark:text-gray-200">{{ $candidate->user->name }} ({{ $candidate->user->email }})</dd></div>
                 @endif
             </dl>
         </x-card>
@@ -58,6 +61,24 @@
 
             @if ($candidate->status === 'hired')
                 <p class="text-sm text-gray-500">This candidate has been hired. See the linked worker record for further updates.</p>
+
+                @can('users.edit')
+                    @if (! $candidate->user_id && $linkableUsers->isNotEmpty())
+                        <form method="POST" action="{{ route('candidates.link-user', $candidate) }}" class="mt-4 space-y-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+                            @csrf
+                            <x-input-label for="user_id" value="Link an Existing ERP User" />
+                            <p class="text-xs text-gray-400">Already has a login from outside this flow? Attach it here instead of creating a new one.</p>
+                            <x-select-input id="user_id" name="user_id" class="mt-1 block w-full">
+                                <option value="">—</option>
+                                @foreach ($linkableUsers as $user)
+                                    <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
+                                @endforeach
+                            </x-select-input>
+                            <x-input-error :messages="$errors->get('user_id')" class="mt-1" />
+                            <x-primary-button class="w-full justify-center">Link User</x-primary-button>
+                        </form>
+                    @endif
+                @endcan
             @else
                 @can('employees.create')
                     <form method="POST" action="{{ route('candidates.decide', $candidate) }}" class="space-y-4">
@@ -85,7 +106,7 @@
                 @if ($candidate->status === 'selected')
                     @can('employees.create')
                         <div class="mt-4 border-t border-gray-100 pt-4 dark:border-gray-800">
-                            <x-link-button :href="route('candidates.hire-form', $candidate)" class="w-full justify-center">Hire as Employee / Worker</x-link-button>
+                            <x-link-button :href="route('candidates.hire-form', $candidate)" class="w-full justify-center">Hire Candidate</x-link-button>
                         </div>
                     @endcan
                 @endif

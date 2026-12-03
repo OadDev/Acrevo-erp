@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Department;
-use App\Models\Employee;
 use App\Models\ExecutiveTeam;
 use App\Models\User;
+use App\Support\ErpUserProvisioner;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
@@ -58,96 +56,21 @@ class UserController extends Controller
             return back()->withInput()->withErrors(['email' => 'This email is already registered to an active account.']);
         }
 
-        $password = Str::password(12);
+        $result = ErpUserProvisioner::create($data, $request->user());
 
-        // The email column is unique at the database level with no exception for
-        // soft-deleted rows, so a deleted user's email is otherwise stuck forever.
-        // Restoring their old (trashed) row instead of inserting a fresh one is
-        // what "delete then recreate this account" actually means to an admin.
-        $trashed = User::onlyTrashed()->where('email', $data['email'])->first();
+        $message = $result['restored']
+            ? "Restored the previously deleted account for this email. Temporary password: {$result['password']}"
+            : "User created. Temporary password: {$result['password']}";
 
-        if ($trashed) {
-            $trashed->restore();
-            $trashed->update($data + [
-                'password' => Hash::make($password),
-                'is_active' => true,
-                'must_change_password' => true,
-                'created_by' => $request->user()->id,
-            ]);
-            $trashed->syncRoles([$data['role']]);
-            $this->syncLinkedEmployeeRecord($trashed, $data);
-
-            return redirect()->route('admin.users.index')->with('success', "Restored the previously deleted account for this email. Temporary password: {$password}");
-        }
-
-        $user = User::create($data + [
-            'password' => Hash::make($password),
-            'is_active' => true,
-            'must_change_password' => true,
-            'created_by' => $request->user()->id,
-        ]);
-
-        $user->assignRole($data['role']);
-        $this->syncLinkedEmployeeRecord($user, $data);
-
-        return redirect()->route('admin.users.index')->with('success', "User created. Temporary password: {$password}");
+        return redirect()->route('admin.users.index')->with('success', $message);
     }
 
     /**
-     * Marketing, Management, and Auditor get an Employee record purely so
-     * Leave Request (LeaveRequestController::store(), which only checks
-     * $user->employee - no permission of its own) has something to link
-     * to - unrelated to HR > Attendance or My Attendance/My Payroll below,
-     * so deliberately kept as its own narrow, explicit list rather than
-     * folded into the permission check (which would also surface them in
-     * HR's staff attendance list - never asked for, and a behavior change
-     * this fix isn't making).
-     */
-    private const LEAVE_REQUEST_ONLY_LINKED_ROLES = ['Marketing', 'Management', 'Auditor'];
-
-    /**
-     * Whether a role needs its users linked to an Employee record - not
-     * just Workers. The Worker list, Executive Team membership, and a
-     * Worker's own attendance dashboard key off Employee::user_id via
-     * assigned_work.view; HR > Attendance and My Attendance/My Payroll
-     * need the same link for any role holding my_attendance.view or
-     * my_payroll.view (Worker attendance is entered separately, via a
-     * work order's M.Book, so assigned_work.view alone is enough there).
-     *
-     * Permission-based rather than hardcoded to specific role names, so a
-     * newly created custom role granted one of these permissions gets an
-     * Employee record synced automatically, the same as a default role.
-     */
-    private function roleNeedsLinkedEmployee(string $roleName): bool
-    {
-        if (in_array($roleName, self::LEAVE_REQUEST_ONLY_LINKED_ROLES, true)) {
-            return true;
-        }
-
-        $role = Role::where('name', $roleName)->first();
-
-        return $role && $role->hasAnyPermission(['assigned_work.view', 'my_attendance.view', 'my_payroll.view']);
-    }
-
-    /**
-     * Keeps the linked Employee's basic details in sync on every save, for
-     * any role that needs one (see roleNeedsLinkedEmployee()).
+     * @see ErpUserProvisioner::syncLinkedEmployeeRecord()
      */
     private function syncLinkedEmployeeRecord(User $user, array $data): void
     {
-        if (! $this->roleNeedsLinkedEmployee($data['role'])) {
-            return;
-        }
-
-        $employee = $user->employee ?: new Employee(['user_id' => $user->id, 'status' => 'active', 'created_by' => $user->created_by]);
-
-        $employee->fill([
-            'name' => $data['name'],
-            'phone' => $data['phone'] ?? null,
-            'email' => $data['email'],
-            'designation' => $data['designation'] ?? null,
-            'department_id' => $data['department_id'] ?? null,
-        ])->save();
+        ErpUserProvisioner::syncLinkedEmployeeRecord($user, $data);
     }
 
     public function edit(User $user): View

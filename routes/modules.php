@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\LoginActivityController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\LoginPageSettingController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -29,7 +30,9 @@ use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\EnquiryFollowUpController;
 use App\Http\Controllers\ExecutiveTeamController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\InternalApprovalRequestController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\PaymentApprovalRequestController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\MyPayrollController;
@@ -78,25 +81,83 @@ use Illuminate\Support\Facades\Route;
 | Sales & Marketing
 |--------------------------------------------------------------------------
 */
+// A single enquiries.view gate used to cover the whole resource, which
+// also let anyone with just that permission create, edit, and delete any
+// enquiry (and, via the clients.* routes below, browse/create Clients
+// too). Each action now needs its own permission, including a delete
+// permission independent of Admin-only hardcoding. The literal /create
+// and /{enquiry}/edit paths must be registered before the /{enquiry}
+// wildcard below, or Laravel's route matching binds them to the model
+// parameter first (see the /sites/create note further down this file for
+// the same pitfall).
 Route::middleware('permission:enquiries.view')->group(function () {
-    Route::resource('enquiries', EnquiryController::class);
+    Route::resource('enquiries', EnquiryController::class)->only(['index']);
+});
+Route::middleware('permission:enquiries.create')->group(function () {
+    Route::resource('enquiries', EnquiryController::class)->only(['create', 'store']);
+});
+Route::middleware('permission:enquiries.edit')->group(function () {
+    Route::resource('enquiries', EnquiryController::class)->only(['edit', 'update']);
     Route::post('enquiries/{enquiry}/follow-ups', [EnquiryFollowUpController::class, 'store'])->name('enquiries.follow-ups.store');
 });
-
-Route::middleware('permission:site_visits.view')->group(function () {
-    Route::resource('site-visits', SiteVisitController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
-    Route::post('site-visits/{siteVisit}/complete', [SiteVisitController::class, 'complete'])->name('site-visits.complete');
+Route::middleware('permission:enquiries.delete')->group(function () {
+    Route::resource('enquiries', EnquiryController::class)->only(['destroy']);
+});
+Route::middleware('permission:enquiries.view')->group(function () {
+    Route::resource('enquiries', EnquiryController::class)->only(['show']);
 });
 
+// A single site_visits.view gate used to cover the whole resource, so
+// anyone who could merely see Site Visits could also schedule, edit,
+// complete, and (incidentally, though it was blocked again by the
+// hardcoded Admin-only check below) remove any of them. View is now
+// strictly read-only.
+Route::middleware('permission:site_visits.view')->group(function () {
+    Route::resource('site-visits', SiteVisitController::class)->only(['index']);
+});
+Route::middleware('permission:site_visits.create')->group(function () {
+    Route::resource('site-visits', SiteVisitController::class)->only(['create', 'store']);
+});
+Route::middleware('permission:site_visits.edit')->group(function () {
+    Route::resource('site-visits', SiteVisitController::class)->only(['edit', 'update']);
+    Route::post('site-visits/{siteVisit}/complete', [SiteVisitController::class, 'complete'])->name('site-visits.complete');
+});
+Route::middleware('permission:site_visits.delete')->group(function () {
+    Route::resource('site-visits', SiteVisitController::class)->only(['destroy']);
+});
+
+// Same fix as Site Visits above - quotations.view used to cover the whole
+// resource plus send/approve/reject/revise/media, so anyone who could see
+// a quotation could also send it to the client, approve/reject it, or
+// revise it. Each action now needs its own permission; View is strictly
+// read-only. The literal /create path must be registered before the
+// /{quotation} wildcard, so quotations.view's own 'show'/'pdf' routes are
+// registered last (same pitfall as Enquiries/Clients above).
 Route::middleware('permission:quotations.view')->group(function () {
-    Route::resource('quotations', QuotationController::class);
-    Route::post('quotations/{quotation}/send', [QuotationController::class, 'send'])->name('quotations.send');
-    Route::post('quotations/{quotation}/approve', [QuotationController::class, 'approve'])->name('quotations.approve');
-    Route::post('quotations/{quotation}/reject', [QuotationController::class, 'reject'])->name('quotations.reject');
-    Route::get('quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->name('quotations.pdf');
+    Route::resource('quotations', QuotationController::class)->only(['index']);
+});
+Route::middleware('permission:quotations.create')->group(function () {
+    Route::resource('quotations', QuotationController::class)->only(['create', 'store']);
+});
+Route::middleware('permission:quotations.edit')->group(function () {
+    Route::resource('quotations', QuotationController::class)->only(['edit', 'update']);
     Route::post('quotations/{quotation}/revise', [QuotationController::class, 'revise'])->name('quotations.revise');
     Route::post('quotations/{quotation}/media', [QuotationMediaController::class, 'store'])->name('quotations.media.store');
+});
+Route::middleware('permission:quotations.send')->group(function () {
+    Route::post('quotations/{quotation}/send', [QuotationController::class, 'send'])->name('quotations.send');
+});
+Route::middleware('permission:quotations.approve')->group(function () {
+    Route::post('quotations/{quotation}/approve', [QuotationController::class, 'approve'])->name('quotations.approve');
+    Route::post('quotations/{quotation}/reject', [QuotationController::class, 'reject'])->name('quotations.reject');
+});
+Route::middleware('permission:quotations.delete')->group(function () {
+    Route::resource('quotations', QuotationController::class)->only(['destroy']);
     Route::delete('quotations/{quotation}/media/{media}', [QuotationMediaController::class, 'destroy'])->name('quotations.media.destroy');
+});
+Route::middleware('permission:quotations.view')->group(function () {
+    Route::resource('quotations', QuotationController::class)->only(['show']);
+    Route::get('quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->name('quotations.pdf');
 });
 
 /*
@@ -168,17 +229,29 @@ Route::middleware('permission:delivery_challans.view')->group(function () {
     Route::get('delivery-challans/{deliveryChallan}/pdf', [DeliveryChallanController::class, 'pdf'])->name('delivery-challans.pdf');
 });
 
-Route::middleware('permission:enquiries.view')->group(function () {
-    Route::resource('clients', ClientController::class)->only(['index', 'create', 'store', 'show']);
+// Clients used to ride on enquiries.view too - anyone with just the
+// Enquiry permission got the full Clients menu and New Client button for
+// free. Clients.view/create are their own permissions now, granted by
+// migration to whoever already has enquiries.view so net access today
+// doesn't change, but independently revocable from here on. As with
+// Enquiries above, the literal /create path must be registered before
+// the /{client} wildcard, so clients.view's own 'show' route is
+// registered last, after clients.create's.
+Route::middleware('permission:clients.view')->group(function () {
+    Route::resource('clients', ClientController::class)->only(['index']);
+});
+Route::middleware('permission:clients.create')->group(function () {
+    Route::resource('clients', ClientController::class)->only(['create', 'store']);
 });
 // Edit/remove and portal access/permissions are split out from the plain
-// enquiries.view gate above - Sales and Marketing both need enquiries.view
-// for the Enquiry module and were incidentally getting full Client
-// management through it. clients.manage is Admin-only.
+// clients.view/create gates above - clients.manage is Admin-only.
 Route::middleware('permission:clients.manage')->group(function () {
     Route::resource('clients', ClientController::class)->only(['edit', 'update', 'destroy']);
     Route::post('clients/{client}/portal-access', [ClientController::class, 'generatePortalAccess'])->name('clients.portal-access');
     Route::put('clients/{client}/portal-permissions', [ClientController::class, 'updatePortalPermissions'])->name('clients.portal-permissions');
+});
+Route::middleware('permission:clients.view')->group(function () {
+    Route::resource('clients', ClientController::class)->only(['show']);
 });
 
 // The literal /sites/create path must be registered before the /sites/{site}
@@ -213,9 +286,18 @@ Route::middleware('permission:work_schedules.view_site')->group(function () {
     Route::get('sites/{site}/work-schedule', [SiteWorkScheduleController::class, 'show'])->name('sites.work-schedule.show');
     Route::get('sites/{site}/work-schedule/pdf', [SiteWorkScheduleController::class, 'pdf'])->name('sites.work-schedule.pdf');
 });
-Route::middleware('permission:work_schedules.manage')->group(function () {
+// work_schedules.manage used to gate adding, editing/reordering, and
+// removing a work all at once - split into Create/Edit/Remove so Admin can
+// grant e.g. a Project Manager the ability to correct dates without also
+// handing them the ability to delete a work item.
+Route::middleware('permission:work_schedules.create')->group(function () {
     Route::post('sites/{site}/work-schedule', [SiteWorkScheduleController::class, 'store'])->name('sites.work-schedule.store');
+});
+Route::middleware('permission:work_schedules.edit')->group(function () {
     Route::put('sites/{site}/work-schedule/{workSchedule}', [SiteWorkScheduleController::class, 'update'])->name('sites.work-schedule.update');
+    Route::patch('sites/{site}/work-schedule/{workSchedule}/move', [SiteWorkScheduleController::class, 'move'])->name('sites.work-schedule.move');
+});
+Route::middleware('permission:work_schedules.remove')->group(function () {
     Route::delete('sites/{site}/work-schedule/{workSchedule}', [SiteWorkScheduleController::class, 'destroy'])->name('sites.work-schedule.destroy');
 });
 
@@ -434,6 +516,24 @@ Route::prefix('work-orders/{workOrder}')->name('work-orders.')->group(function (
     Route::middleware('permission:approval_requests.delete')->group(function () {
         Route::delete('approval-requests/{approvalRequest}', [ApprovalRequestController::class, 'destroy'])->name('approval-requests.destroy');
     });
+    // Discussion on an Approval Request - posting needs the same Edit
+    // permission as responding/correcting the request itself. Editing/
+    // removing a comment (or its attachments) afterwards is always scoped
+    // to the commenter's own comment via ApprovalRequestCommentPolicy;
+    // these permissions just gate whether the ability exists for this
+    // role at all.
+    Route::middleware('permission:approval_requests.edit')->group(function () {
+        Route::post('approval-requests/{approvalRequest}/comments', [ApprovalRequestController::class, 'addComment'])->name('approval-requests.comments.store');
+    });
+    Route::middleware('permission:approval_requests.comments.edit|approval_requests.comment_attachments.edit')->group(function () {
+        Route::put('approval-requests/{approvalRequest}/comments/{comment}', [ApprovalRequestController::class, 'updateComment'])->name('approval-requests.comments.update');
+    });
+    Route::middleware('permission:approval_requests.comments.delete')->group(function () {
+        Route::delete('approval-requests/{approvalRequest}/comments/{comment}', [ApprovalRequestController::class, 'destroyComment'])->name('approval-requests.comments.destroy');
+    });
+    Route::middleware('permission:approval_requests.comment_attachments.delete')->group(function () {
+        Route::delete('approval-requests/{approvalRequest}/comments/{comment}/media/{media}', [ApprovalRequestController::class, 'destroyCommentMedia'])->name('approval-requests.comments.media.destroy');
+    });
 
     // Work Order-wise Equipment (Phase 6): current equipment at this site,
     // plus the broader Movement/Repair/Missing history that touched it -
@@ -455,8 +555,10 @@ Route::middleware('permission:assigned_work.view')->group(function () {
     Route::get('my-work-orders', [MyWorkOrderController::class, 'index'])->name('my-work-orders.index');
     Route::get('my-work-orders/{workOrder}', [MyWorkOrderController::class, 'show'])->name('my-work-orders.show');
 });
-// Independent permissions, so either can be granted on its own to any
-// role (including a brand-new custom one) - no longer tied to tasks.view.
+// Dedicated self-service permissions, independently grantable per role or
+// user, rather than riding on tasks.view (which every internal role holds
+// regardless of whether Admin actually wants them seeing their own
+// attendance/payroll).
 Route::middleware('permission:my_payroll.view')->group(function () {
     Route::get('my-payroll', [MyPayrollController::class, 'index'])->name('my-payroll.index');
     Route::get('my-payroll/{payroll}/pdf', [MyPayrollController::class, 'pdf'])->name('my-payroll.pdf');
@@ -480,12 +582,19 @@ Route::middleware('permission:employees.view')->group(function () {
     Route::post('candidates/{candidate}/decide', [CandidateController::class, 'decide'])->name('candidates.decide');
     Route::get('candidates/{candidate}/hire', [CandidateController::class, 'hireForm'])->name('candidates.hire-form');
     Route::post('candidates/{candidate}/hire', [CandidateController::class, 'hire'])->name('candidates.hire');
+    Route::post('candidates/{candidate}/link-user', [CandidateController::class, 'linkUser'])->name('candidates.link-user');
 });
 Route::middleware('permission:attendance.view')->group(function () {
     Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('attendance', [AttendanceController::class, 'store'])->name('attendance.store');
     Route::get('attendance/pdf', [AttendanceController::class, 'pdf'])->name('attendance.pdf');
 });
+// Payroll View is read-only - Create/Edit (store() and
+// generate-from-attendance() tell which of the two applies by whether a
+// payroll row already exists for that employee/month/year), Delete, and
+// Payment/Process Payment are separate, independently grantable
+// permissions, checked inside PayrollController itself since which one
+// applies to store()/generate-from-attendance() depends on existing data.
 Route::middleware('permission:payroll.view')->group(function () {
     Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
     Route::get('payroll/employees', [PayrollController::class, 'employeeIndex'])->name('payroll.employee-index');
@@ -568,6 +677,18 @@ Route::middleware('permission:tickets.all_view|tickets.assigned_view')->group(fu
 // ticket's work order) - TicketPolicy::comment() decides which applies.
 Route::middleware('permission:tickets.all_view|tickets.assigned_manage')->group(function () {
     Route::post('tickets/{ticket}/comments', [TicketController::class, 'addComment'])->name('tickets.comments.store');
+});
+// Editing/removing a comment (or its attachments) is always scoped to the
+// commenter's own comment - TicketCommentPolicy enforces that - these
+// permissions just gate whether the ability exists for this role at all.
+Route::middleware('permission:tickets.comments.edit|tickets.comment_attachments.edit')->group(function () {
+    Route::put('tickets/{ticket}/comments/{comment}', [TicketController::class, 'updateComment'])->name('tickets.comments.update');
+});
+Route::middleware('permission:tickets.comments.delete')->group(function () {
+    Route::delete('tickets/{ticket}/comments/{comment}', [TicketController::class, 'destroyComment'])->name('tickets.comments.destroy');
+});
+Route::middleware('permission:tickets.comment_attachments.delete')->group(function () {
+    Route::delete('tickets/{ticket}/comments/{comment}/media/{media}', [TicketController::class, 'destroyCommentMedia'])->name('tickets.comments.media.destroy');
 });
 Route::middleware('permission:tickets.assigned_edit')->group(function () {
     Route::get('tickets/{ticket}/edit', [TicketController::class, 'edit'])->name('tickets.edit');
@@ -817,11 +938,71 @@ Route::middleware('permission:tasks.view')->group(function () {
     Route::post('tasks/{task}/delay', [TaskController::class, 'reportDelay'])->name('tasks.delay');
     Route::post('tasks/{task}/verify', [TaskController::class, 'verify'])->name('tasks.verify');
     Route::post('tasks/{task}/retask', [TaskController::class, 'retask'])->name('tasks.retask');
-
+});
+// Leave Request has its own four independently grantable permissions
+// (view own / create / approve / reject) rather than riding on tasks.view
+// and attendance.manage - the index route accepts any one of them since
+// each ability alone needs to reach the page (to see their own requests,
+// to submit one, or to review others').
+Route::middleware('permission:leave_requests.view|leave_requests.create|leave_requests.approve|leave_requests.reject')->group(function () {
     Route::get('leave-requests', [LeaveRequestController::class, 'index'])->name('leave-requests.index');
-    Route::post('leave-requests', [LeaveRequestController::class, 'store'])->name('leave-requests.store');
-    Route::post('leave-requests/{leaveRequest}/review', [LeaveRequestController::class, 'review'])->name('leave-requests.review');
     Route::delete('leave-requests/{leaveRequest}', [LeaveRequestController::class, 'destroy'])->name('leave-requests.destroy');
+});
+Route::middleware('permission:leave_requests.create')->group(function () {
+    Route::post('leave-requests', [LeaveRequestController::class, 'store'])->name('leave-requests.store');
+});
+Route::middleware('permission:leave_requests.approve|leave_requests.reject')->group(function () {
+    Route::post('leave-requests/{leaveRequest}/review', [LeaveRequestController::class, 'review'])->name('leave-requests.review');
+});
+
+// Internal Approval Requests - a separate, non-work-order module from the
+// existing (work-order-scoped) App\Models\ApprovalRequest. Six
+// independently grantable permissions: view (the oversight list),
+// create_apply (send one), approve/modify/reject (respond to one sent to
+// you), and remove. The index route accepts any one of the first five
+// since each alone needs to reach the page (to see requests sent to/by
+// you, to send one, or to review one).
+Route::middleware('permission:internal_approval_requests.view|internal_approval_requests.create_apply|internal_approval_requests.approve|internal_approval_requests.modify|internal_approval_requests.reject')->group(function () {
+    Route::get('internal-approval-requests', [InternalApprovalRequestController::class, 'index'])->name('internal-approval-requests.index');
+});
+Route::middleware('permission:internal_approval_requests.create_apply')->group(function () {
+    Route::post('internal-approval-requests', [InternalApprovalRequestController::class, 'store'])->name('internal-approval-requests.store');
+    Route::put('internal-approval-requests/{internalApprovalRequest}/resubmit', [InternalApprovalRequestController::class, 'resubmit'])->name('internal-approval-requests.resubmit');
+});
+Route::middleware('permission:internal_approval_requests.approve|internal_approval_requests.modify|internal_approval_requests.reject')->group(function () {
+    Route::post('internal-approval-requests/{internalApprovalRequest}/review', [InternalApprovalRequestController::class, 'review'])->name('internal-approval-requests.review');
+});
+// Remove has its own permission, but destroy() also lets a requester
+// withdraw their own undecided request via create_apply alone - see
+// InternalApprovalRequestController::destroy().
+Route::middleware('permission:internal_approval_requests.remove|internal_approval_requests.create_apply')->group(function () {
+    Route::delete('internal-approval-requests/{internalApprovalRequest}', [InternalApprovalRequestController::class, 'destroy'])->name('internal-approval-requests.destroy');
+});
+
+// Payment Approval Requests - routed to whichever Admin/Management user
+// gets to it first (not one named recipient, unlike Internal Approval
+// Requests above), with Finance additionally able to Mark as Paid once
+// approved. The index route doubles as the dashboard for reviewers and
+// the "my requests" list for requesters, so it accepts any permission
+// that alone needs to reach it.
+Route::middleware('permission:payment_approval_requests.view|payment_approval_requests.create|payment_approval_requests.approve|payment_approval_requests.reject|payment_approval_requests.request_clarification')->group(function () {
+    Route::get('payment-approval-requests', [PaymentApprovalRequestController::class, 'index'])->name('payment-approval-requests.index');
+});
+Route::middleware('permission:payment_approval_requests.create')->group(function () {
+    Route::post('payment-approval-requests', [PaymentApprovalRequestController::class, 'store'])->name('payment-approval-requests.store');
+    Route::put('payment-approval-requests/{paymentApprovalRequest}/resubmit', [PaymentApprovalRequestController::class, 'resubmit'])->name('payment-approval-requests.resubmit');
+});
+Route::middleware('permission:payment_approval_requests.approve|payment_approval_requests.reject|payment_approval_requests.request_clarification')->group(function () {
+    Route::post('payment-approval-requests/{paymentApprovalRequest}/review', [PaymentApprovalRequestController::class, 'review'])->name('payment-approval-requests.review');
+});
+Route::middleware('permission:payment_approval_requests.mark_paid')->group(function () {
+    Route::post('payment-approval-requests/{paymentApprovalRequest}/mark-paid', [PaymentApprovalRequestController::class, 'markPaid'])->name('payment-approval-requests.mark-paid');
+});
+// Remove has its own permission, but destroy() also lets a requester
+// withdraw their own undecided request via create alone - see
+// PaymentApprovalRequestController::destroy().
+Route::middleware('permission:payment_approval_requests.remove|payment_approval_requests.create')->group(function () {
+    Route::delete('payment-approval-requests/{paymentApprovalRequest}', [PaymentApprovalRequestController::class, 'destroy'])->name('payment-approval-requests.destroy');
 });
 
 /*
@@ -897,12 +1078,17 @@ Route::middleware('permission:activity_logs.view')->group(function () {
     Route::get('admin/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs.index');
     Route::get('admin/activity-logs/pdf', [ActivityLogController::class, 'pdf'])->name('admin.activity-logs.pdf');
 });
+Route::middleware('permission:audit_logs.view')->group(function () {
+    Route::get('admin/login-activities', [LoginActivityController::class, 'index'])->name('admin.login-activities.index');
+});
 Route::middleware('permission:system_settings.manage')->group(function () {
     Route::get('admin/settings/mail', [SettingsController::class, 'editMail'])->name('admin.settings.mail.edit');
     Route::put('admin/settings/mail', [SettingsController::class, 'updateMail'])->name('admin.settings.mail.update');
     Route::post('admin/settings/mail/test', [SettingsController::class, 'sendTest'])->name('admin.settings.mail.test');
     Route::get('admin/settings/login-page', [LoginPageSettingController::class, 'edit'])->name('admin.settings.login-page.edit');
     Route::put('admin/settings/login-page', [LoginPageSettingController::class, 'update'])->name('admin.settings.login-page.update');
+    Route::get('admin/settings/wfh-auto-logout', [SettingsController::class, 'editWfhAutoLogout'])->name('admin.settings.wfh-auto-logout.edit');
+    Route::put('admin/settings/wfh-auto-logout', [SettingsController::class, 'updateWfhAutoLogout'])->name('admin.settings.wfh-auto-logout.update');
 });
 
 /*
@@ -924,11 +1110,18 @@ Route::middleware('permission:client_portal.access')->prefix('portal')->name('po
     Route::get('work-orders/{workOrder}/approval-requests/approved-pdf', [PortalApprovalRequestController::class, 'approvedPdf'])->name('work-orders.approval-requests.approved-pdf');
     Route::get('work-orders/{workOrder}/approval-requests/{approvalRequest}/pdf', [PortalApprovalRequestController::class, 'pdf'])->name('work-orders.approval-requests.pdf');
     Route::get('work-orders/{workOrder}/approval-requests/{approvalRequest}/zip', [PortalApprovalRequestController::class, 'zip'])->name('work-orders.approval-requests.zip');
+    Route::post('work-orders/{workOrder}/approval-requests/{approvalRequest}/comments', [PortalApprovalRequestController::class, 'addComment'])->name('work-orders.approval-requests.comments.store');
+    Route::put('work-orders/{workOrder}/approval-requests/{approvalRequest}/comments/{comment}', [PortalApprovalRequestController::class, 'updateComment'])->name('work-orders.approval-requests.comments.update');
+    Route::delete('work-orders/{workOrder}/approval-requests/{approvalRequest}/comments/{comment}', [PortalApprovalRequestController::class, 'destroyComment'])->name('work-orders.approval-requests.comments.destroy');
+    Route::delete('work-orders/{workOrder}/approval-requests/{approvalRequest}/comments/{comment}/media/{media}', [PortalApprovalRequestController::class, 'destroyCommentMedia'])->name('work-orders.approval-requests.comments.media.destroy');
     Route::post('work-orders/{workOrder}/discussion/messages', [PortalWorkOrderDiscussionController::class, 'store'])->name('work-orders.discussion.messages.store');
     Route::get('work-orders/{workOrder}/discussion/poll', [PortalWorkOrderDiscussionController::class, 'poll'])->name('work-orders.discussion.poll');
     Route::get('tickets', [PortalTicketController::class, 'index'])->name('tickets.index');
     Route::post('tickets', [PortalTicketController::class, 'store'])->name('tickets.store');
     Route::get('tickets/{ticket}', [PortalTicketController::class, 'show'])->name('tickets.show');
     Route::post('tickets/{ticket}/comments', [PortalTicketController::class, 'addComment'])->name('tickets.comments.store');
+    Route::put('tickets/{ticket}/comments/{comment}', [PortalTicketController::class, 'updateComment'])->name('tickets.comments.update');
+    Route::delete('tickets/{ticket}/comments/{comment}', [PortalTicketController::class, 'destroyComment'])->name('tickets.comments.destroy');
+    Route::delete('tickets/{ticket}/comments/{comment}/media/{media}', [PortalTicketController::class, 'destroyCommentMedia'])->name('tickets.comments.media.destroy');
     Route::get('invoices', [PortalInvoiceController::class, 'index'])->name('invoices.index');
 });

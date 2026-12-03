@@ -98,7 +98,7 @@ class EnquiryController extends Controller
 
     public function destroy(Enquiry $enquiry): RedirectResponse
     {
-        $this->authorizeAdminOnly();
+        $this->authorizeAnyPermission('enquiries.delete');
 
         $enquiry->delete();
 

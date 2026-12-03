@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\MailSettings;
+use App\Support\WfhAutoLogout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
 
 class SettingsController extends Controller
 {
@@ -57,6 +59,31 @@ class SettingsController extends Controller
         MailSettings::apply();
 
         return redirect()->route('admin.settings.mail.edit')->with('success', 'Mail settings saved.');
+    }
+
+    public function editWfhAutoLogout(): View
+    {
+        $settings = [
+            'idle_minutes' => WfhAutoLogout::idleMinutes(),
+            'extra_roles' => WfhAutoLogout::extraRoles(),
+        ];
+        $roles = Role::where('name', '!=', 'Client')->orderBy('name')->pluck('name');
+
+        return view('admin.settings.wfh-auto-logout', compact('settings', 'roles'));
+    }
+
+    public function updateWfhAutoLogout(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'idle_minutes' => ['required', 'integer', 'min:2', 'max:120'],
+            'extra_roles' => ['nullable', 'array'],
+            'extra_roles.*' => ['string', 'exists:roles,name'],
+        ]);
+
+        Setting::set('wfh_auto_logout.idle_minutes', (string) $data['idle_minutes']);
+        WfhAutoLogout::setExtraRoles($data['extra_roles'] ?? []);
+
+        return redirect()->route('admin.settings.wfh-auto-logout.edit')->with('success', 'WFH auto-logout settings saved.');
     }
 
     public function sendTest(Request $request): RedirectResponse

@@ -31,7 +31,7 @@
 
     <table>
         <thead>
-            <tr><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Break</th><th class="text-right">Hours</th><th class="text-right">Salary</th><th class="text-right">Advance</th></tr>
+            <tr><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Break</th><th class="text-right">Hours</th><th class="text-right">Salary</th><th class="text-right">Advance</th><th>Remarks</th></tr>
         </thead>
         <tbody>
             @forelse ($records as $record)
@@ -44,9 +44,10 @@
                     <td class="text-right">{{ $record->hours_worked ?? '—' }}</td>
                     <td class="text-right">{{ $record->salary ? 'Rs. '.number_format($record->salary, 2) : '—' }}</td>
                     <td class="text-right">{{ $record->advance ? 'Rs. '.number_format($record->advance, 2) : '—' }}</td>
+                    <td>{{ $record->remarks ?? '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="8">No attendance records for this range.</td></tr>
+                <tr><td colspan="9">No attendance records for this range.</td></tr>
             @endforelse
         </tbody>
     </table>

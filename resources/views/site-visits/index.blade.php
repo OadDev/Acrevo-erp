@@ -35,24 +35,24 @@
                                 <td class="px-5 py-3 text-sm text-gray-600 dark:text-gray-300">{{ $visit->assignedTo?->name }}</td>
                                 <td class="px-5 py-3"><x-badge :status="$visit->status" /></td>
                                 <td class="px-5 py-3 text-right">
-                                    @can('site_visits.create')
+                                    @can('site_visits.edit')
                                         @if ($visit->status === 'scheduled')
                                             <form method="POST" action="{{ route('site-visits.complete', $visit) }}" class="inline">
                                                 @csrf
                                                 <button class="text-sm text-emerald-600 hover:underline">Mark Complete</button>
                                             </form>
                                         @endif
+                                        @if ($visit->enquiry)
+                                            <a href="{{ route('site-visits.edit', $visit) }}" class="ml-2 text-sm text-indigo-600 hover:underline">Edit</a>
+                                        @endif
                                     @endcan
-                                    @if ($visit->enquiry)
-                                        <a href="{{ route('site-visits.edit', $visit) }}" class="ml-2 text-sm text-indigo-600 hover:underline">Edit</a>
-                                    @endif
-                                    @if (auth()->user()->hasRole('Admin'))
+                                    @can('site_visits.delete')
                                         <form method="POST" action="{{ route('site-visits.destroy', $visit) }}" class="ml-2 inline" onsubmit="return confirm('Permanently remove this site visit? This cannot be undone.')">
                                             @csrf
                                             @method('DELETE')
                                             <button class="text-sm text-rose-600 hover:underline">Remove</button>
                                         </form>
-                                    @endif
+                                    @endcan
                                 </td>
                             </tr>
                         @endforeach

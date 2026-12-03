@@ -51,6 +51,11 @@
         </x-select-input>
     </div>
 
+    <div class="flex items-center gap-2 pt-6">
+        <input type="checkbox" id="is_wfh" name="is_wfh" value="1" @checked(old('is_wfh', $employee->is_wfh ?? false))>
+        <x-input-label for="is_wfh" value="Works From Home" class="!mb-0" />
+    </div>
+
     <div>
         <x-input-label for="joining_date" value="Joining Date" />
         <x-text-input id="joining_date" type="date" name="joining_date" class="mt-1 block w-full" value="{{ old('joining_date', optional($employee->joining_date ?? null)->format('Y-m-d')) }}" />

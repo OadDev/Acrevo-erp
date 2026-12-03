@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use Illuminate\Http\Response;
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -22,11 +24,42 @@ class PdfDocument
         ini_set('pcre.backtrack_limit', '10000000');
         ini_set('pcre.recursion_limit', '10000000');
 
+        $fontDirs = (new ConfigVariables())->getDefaults()['fontDir'];
+        $fontData = (new FontVariables())->getDefaults()['fontdata'];
+
+        // mPDF auto-switches to a Unicode font when it detects Tamil text
+        // (autoLangToFont below), but its built-in mapping for Tamil is
+        // hardcoded to "freeserif" - a generic multi-script font whose
+        // Tamil coverage is incomplete, especially bold, where missing
+        // glyphs render as boxes. That mapping itself isn't configurable,
+        // so the fix is to point "freeserif" at a font that actually
+        // covers Tamil properly instead: Noto Sans Tamil, Regular and
+        // Bold (Tamil has no italic tradition, so italic styles fall back
+        // to the same files mPDF would otherwise fake-slant). This
+        // replaces every PDF's Tamil rendering in one place, since all of
+        // them build their PDFDocument through this same class.
+        $fontDirs[] = resource_path('fonts/notosanstamil');
+        $fontData['freeserif'] = [
+            // These files have had the GSUB/GPOS "UseMarkFilteringSet"
+            // lookup flag stripped (see resources/fonts/notosanstamil/
+            // README.md) - mPDF's OTL engine throws on that flag
+            // unconditionally ("MarkGlyphSets - Not tested yet"), which
+            // the unmodified Google Fonts release of Noto Sans Tamil
+            // triggers on both weights.
+            'R' => 'NotoSansTamil-Regular.ttf',
+            'B' => 'NotoSansTamil-Bold.ttf',
+            'I' => 'NotoSansTamil-Regular.ttf',
+            'BI' => 'NotoSansTamil-Bold.ttf',
+            'useOTL' => 0xFF,
+        ];
+
         $this->mpdf = new Mpdf([
             'format' => 'A4',
             'default_font' => 'dejavusans',
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
+            'fontDir' => $fontDirs,
+            'fontdata' => $fontData,
             'tempDir' => storage_path('app/mpdf'),
         ]);
 

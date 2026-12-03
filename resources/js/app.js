@@ -3,6 +3,7 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
+import { wfhIdleLogout } from './wfh-idle-logout';
 
 // Store alignment as an inline style rather than Quill's default
 // "ql-align-*" class, so a saved paragraph's alignment still renders
@@ -11,6 +12,8 @@ import 'quill/dist/quill.snow.css';
 Quill.register(Quill.import('attributors/style/align'), true);
 
 window.Alpine = Alpine;
+
+Alpine.data('wfhIdleLogout', wfhIdleLogout);
 
 Alpine.data('richTextEditor', (initial = '') => ({
     quill: null,

@@ -42,6 +42,7 @@ class User extends Authenticatable
         'designation',
         'is_active',
         'password',
+        'must_change_password',
         'created_by',
     ];
 

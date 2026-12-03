@@ -5,7 +5,9 @@
                 <form action="{{ route('clients.index') }}" class="hidden sm:block">
                     <input type="search" name="q" value="{{ request('q') }}" placeholder="Search clients..." class="rounded-lg border-gray-200 text-sm dark:border-gray-700 dark:bg-gray-800">
                 </form>
-                <x-link-button :href="route('clients.create')"><x-icon name="plus" class="h-4 w-4" /> New Client</x-link-button>
+                @can('clients.create')
+                    <x-link-button :href="route('clients.create')"><x-icon name="plus" class="h-4 w-4" /> New Client</x-link-button>
+                @endcan
             </x-slot>
         </x-page-header>
     </x-slot>

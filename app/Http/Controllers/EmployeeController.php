@@ -68,6 +68,7 @@ class EmployeeController extends Controller
 
         $employee = Employee::create(collect($data)->except('files', 'skill_set')->all() + [
             'skill_set' => $this->skillSetFrom($data),
+            'is_wfh' => $request->boolean('is_wfh'),
             'status' => 'active',
             'created_by' => $request->user()->id,
         ]);
@@ -101,6 +102,7 @@ class EmployeeController extends Controller
 
         $employee->update(collect($data)->except('files', 'skill_set')->all() + [
             'skill_set' => $this->skillSetFrom($data),
+            'is_wfh' => $request->boolean('is_wfh'),
         ]);
 
         if ($error = $this->attachFiles($employee, $request)) {

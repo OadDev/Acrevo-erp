@@ -28,27 +28,97 @@ class RolePermissionSeeder extends Seeder
             'system_settings.manage',
         ],
         'sales' => [
-            'enquiries.view', 'enquiries.create', 'enquiries.edit', 'enquiries.delete',
+            'enquiries.view', 'enquiries.create', 'enquiries.edit',
             'site_visits.view', 'site_visits.create', 'site_visits.edit',
             'quotations.view', 'quotations.create', 'quotations.edit', 'quotations.send', 'quotations.approve',
             'work_orders.view', 'work_orders.create', 'work_orders.edit', 'work_orders.cancel',
-            'work_orders.overview_view',
+            'work_orders.overview_view', 'work_orders.client_details_view',
             'work_orders.summary_view', 'work_orders.summary_create', 'work_orders.summary_edit', 'work_orders.summary_delete',
             'ongoing_sites.view', 'completed_sites.view',
         ],
         'hr' => [
             'employees.view', 'employees.create', 'employees.edit', 'employees.delete',
             'attendance.view', 'attendance.manage',
-            'payroll.view', 'payroll.manage',
+            'payroll.view', 'payroll.create', 'payroll.edit', 'payroll.process_payment',
             'benefits.manage',
             'executive_teams.view', 'executive_teams.manage',
             'worker_assignment.manage',
+        ],
+        // Deliberately its own group, not folded into 'hr' - HR's '*' below
+        // must not pull this in automatically, so deleting a whole payroll
+        // record stays Admin-only by default (same as it always was)
+        // while still being a real, independently grantable permission.
+        'payroll_admin' => [
+            'payroll.delete',
+        ],
+        // Same reasoning as payroll_admin above: enquiries.delete used to be
+        // hardcoded to Admin-only regardless of what permission a role
+        // held, including Sales' 'sales' => '*' wildcard below. Kept out of
+        // the 'sales' group so that wildcard doesn't silently hand it out -
+        // Admin keeps it (every permission, via the top-level '*' role
+        // selector), everyone else's net access is unchanged, and it's a
+        // real, independently grantable permission from here on.
+        'enquiries_admin' => [
+            'enquiries.delete',
+        ],
+        // Site Visit and Quotation removal were both hardcoded Admin-only
+        // regardless of permission (including Sales' 'sales' => '*'
+        // wildcard), same as enquiries.delete above - kept out of the
+        // 'sales' group for the same reason.
+        'site_visits_admin' => [
+            'site_visits.delete',
+        ],
+        'quotations_admin' => [
+            'quotations.delete',
+        ],
+        // Self-service permissions, each its own tickbox so Admin can grant
+        // "see your own attendance/payroll" (or leave View/Create/Approve/
+        // Reject) without that being bundled into tasks.view, which nearly
+        // every internal role already holds. See run() below for how a
+        // role that holds tasks.view/attendance.manage also gets the
+        // matching self-service permissions by default, preserving net
+        // access for every role already defined here.
+        'my_attendance' => ['my_attendance.view'],
+        'my_payroll' => ['my_payroll.view'],
+        'leave_requests' => ['leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject'],
+        // A separate, non-work-order module from 'approval_requests' above -
+        // meant to be usable company-wide (any employee sending/receiving
+        // one), so every internal role below gets the first five by
+        // default; 'remove' (deleting someone else's request outright) is
+        // Admin-only, same as every other module's delete permission.
+        'internal_approval_requests' => [
+            'internal_approval_requests.view', 'internal_approval_requests.create_apply',
+            'internal_approval_requests.approve', 'internal_approval_requests.modify', 'internal_approval_requests.reject',
+        ],
+        'internal_approval_requests_admin' => [
+            'internal_approval_requests.remove',
+        ],
+        // View/create are company-wide (anyone might need to raise one),
+        // same as internal_approval_requests above, but who decides it is
+        // deliberately narrow - per the brief, these go to Admin/Management
+        // only, granted separately below via 'payment_approval_requests_review'.
+        'payment_approval_requests' => [
+            'payment_approval_requests.view', 'payment_approval_requests.create',
+        ],
+        'payment_approval_requests_review' => [
+            'payment_approval_requests.approve', 'payment_approval_requests.reject', 'payment_approval_requests.request_clarification',
+        ],
+        // Finance is who actually disburses an approved payment, so it
+        // gets this independently of the review group above - Admin gets
+        // both regardless, same as every module.
+        'payment_approval_requests_mark_paid' => [
+            'payment_approval_requests.mark_paid',
+        ],
+        'payment_approval_requests_admin' => [
+            'payment_approval_requests.remove',
         ],
         'executive' => [
             'assigned_work.view',
         ],
         'approval_requests' => [
             'approval_requests.view', 'approval_requests.create', 'approval_requests.edit', 'approval_requests.delete',
+            'approval_requests.comments.edit', 'approval_requests.comments.delete',
+            'approval_requests.comment_attachments.edit', 'approval_requests.comment_attachments.delete',
         ],
         // Daily Work with Checklist, and Progress & Media (which also
         // covers the WO Media Gallery/Details Upload, previously its own
@@ -90,6 +160,8 @@ class RolePermissionSeeder extends Seeder
         'tickets' => [
             'tickets.all_view', 'tickets.assigned_view', 'tickets.assigned_create',
             'tickets.assigned_manage', 'tickets.assigned_edit', 'tickets.assigned_remove',
+            'tickets.comments.edit', 'tickets.comments.delete',
+            'tickets.comment_attachments.edit', 'tickets.comment_attachments.delete',
         ],
         'finance' => [
             'finance.view', 'finance.manage',
@@ -105,7 +177,7 @@ class RolePermissionSeeder extends Seeder
             'client_records.view',
         ],
         'clients' => [
-            'clients.manage',
+            'clients.view', 'clients.create', 'clients.manage',
         ],
         // Verification/Equipment-Request permissions are added as those
         // features are built, not pre-declared here - a permission
@@ -143,12 +215,6 @@ class RolePermissionSeeder extends Seeder
         'tasks' => [
             'tasks.view', 'tasks.create', 'tasks.manage',
         ],
-        'my_attendance' => [
-            'my_attendance.view',
-        ],
-        'my_payroll' => [
-            'my_payroll.view',
-        ],
         'subcontractors' => [
             'subcontractors.view', 'subcontractors.manage',
         ],
@@ -161,7 +227,12 @@ class RolePermissionSeeder extends Seeder
         ],
         'work_schedules' => [
             'work_schedules.view_overall', 'work_schedules.view_site', 'work_schedules.view_details',
-            'work_schedules.view_dates', 'work_schedules.view_progress', 'work_schedules.manage',
+            'work_schedules.view_dates', 'work_schedules.view_progress',
+            // Replaces the old single work_schedules.manage, which bundled
+            // adding, editing/reordering, and removing a work into one
+            // tickbox - independently grantable now, e.g. to a Project
+            // Manager who should correct dates but not delete a work item.
+            'work_schedules.create', 'work_schedules.edit', 'work_schedules.remove',
         ],
         'companies' => [
             'companies.manage',
@@ -219,8 +290,8 @@ class RolePermissionSeeder extends Seeder
             // old OR-fallback - granted directly now that the fallback is
             // gone, so net access is unchanged.
             'approval_requests' => '*',
-            'my_attendance' => ['my_attendance.view'],
-            'my_payroll' => ['my_payroll.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Marketing' => [
             'sales' => ['enquiries.view', 'enquiries.create', 'enquiries.edit', 'site_visits.view'],
@@ -228,6 +299,8 @@ class RolePermissionSeeder extends Seeder
             'admin' => ['global_search.use'],
             'tasks' => ['tasks.view', 'tasks.create'],
             'chat' => ['chat.access'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'HR' => [
             'hr' => '*',
@@ -247,15 +320,19 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
-            'my_attendance' => ['my_attendance.view'],
-            'my_payroll' => ['my_payroll.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Executive Team Leader' => [
             'executive' => '*',
             // Global view (same as before), create/comment/edit scoped to
             // their own assigned Work Orders - no remove, same restriction
             // this role always had.
-            'tickets' => ['tickets.all_view', 'tickets.assigned_create', 'tickets.assigned_manage', 'tickets.assigned_edit'],
+            'tickets' => [
+                'tickets.all_view', 'tickets.assigned_create', 'tickets.assigned_manage', 'tickets.assigned_edit',
+                'tickets.comments.edit', 'tickets.comments.delete',
+                'tickets.comment_attachments.edit', 'tickets.comment_attachments.delete',
+            ],
             'sales' => [
                 'work_orders.view', 'work_orders.overview_view',
                 'work_orders.summary_view', 'work_orders.summary_create', 'work_orders.summary_edit', 'work_orders.summary_delete',
@@ -300,8 +377,8 @@ class RolePermissionSeeder extends Seeder
             // Same net access the 'executive' group's old bundled
             // approval_requests.manage gave this role.
             'approval_requests' => '*',
-            'my_attendance' => ['my_attendance.view'],
-            'my_payroll' => ['my_payroll.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Worker' => [
             'executive' => ['assigned_work.view'],
@@ -321,8 +398,8 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => '*',
             'daily_progress' => '*',
             'approval_requests' => ['approval_requests.view'],
-            'my_attendance' => ['my_attendance.view'],
-            'my_payroll' => ['my_payroll.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'QC Officer' => [
             'qc' => '*',
@@ -330,7 +407,11 @@ class RolePermissionSeeder extends Seeder
             // Global view (same as before) plus comment - this role could
             // already comment on any ticket under the old view-gated
             // comments route, so this preserves that net access.
-            'tickets' => ['tickets.all_view', 'tickets.assigned_manage'],
+            'tickets' => [
+                'tickets.all_view', 'tickets.assigned_manage',
+                'tickets.comments.edit', 'tickets.comments.delete',
+                'tickets.comment_attachments.edit', 'tickets.comment_attachments.delete',
+            ],
             'tasks' => ['tasks.view', 'tasks.create'],
             'chat' => ['chat.access'],
             'wo_materials' => ['wo_materials.view'],
@@ -340,8 +421,8 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
-            'my_attendance' => ['my_attendance.view'],
-            'my_payroll' => ['my_payroll.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Finance' => [
             'finance' => '*',
@@ -359,6 +440,9 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
+            'payment_approval_requests_mark_paid' => '*',
             // Finance owns billing documents end to end, including delete
             // (correcting a wrongly-issued Tax Invoice) and the Item price
             // catalog - but not Company Profile setup, which stays
@@ -367,8 +451,6 @@ class RolePermissionSeeder extends Seeder
             'proforma_invoices' => ['proforma_invoices.view', 'proforma_invoices.download_pdf'],
             'tax_invoices' => '*',
             'delivery_challans' => ['delivery_challans.view', 'delivery_challans.download_pdf'],
-            'my_attendance' => ['my_attendance.view'],
-            'my_payroll' => ['my_payroll.view'],
         ],
         'Management' => [
             'finance' => ['finance.view'],
@@ -379,7 +461,11 @@ class RolePermissionSeeder extends Seeder
             // Global view (same as before) plus comment - this role could
             // already comment on any ticket under the old view-gated
             // comments route, so this preserves that net access.
-            'tickets' => ['tickets.all_view', 'tickets.assigned_manage'],
+            'tickets' => [
+                'tickets.all_view', 'tickets.assigned_manage',
+                'tickets.comments.edit', 'tickets.comments.delete',
+                'tickets.comment_attachments.edit', 'tickets.comment_attachments.delete',
+            ],
             'reports' => '*',
             'tasks' => ['tasks.view', 'tasks.create'],
             'chat' => ['chat.access'],
@@ -391,6 +477,9 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
+            'payment_approval_requests_review' => '*',
             // Create + edit, but no assets.approve - edits go through the
             // AssetChangeRequest queue instead of applying immediately.
             // No delete/restore/update_status either.
@@ -424,6 +513,8 @@ class RolePermissionSeeder extends Seeder
             'reports' => ['reports.view'],
             'tasks' => ['tasks.view', 'tasks.create'],
             'chat' => ['chat.access'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Auditor' => [
             // Explicit list, not '*' - Auditor gets to create and edit
@@ -444,6 +535,8 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         // Deliberately scoped to Progress & Media only - no daily_checklist
         // create/edit/delete, site_records.manage, approval_requests
@@ -469,6 +562,8 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => '*',
             'approval_requests' => ['approval_requests.view'],
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
         ],
         'Client' => [
             'client_portal' => '*',
@@ -502,6 +597,12 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => '*',
             'daily_progress' => '*',
             'approval_requests' => '*',
+            'internal_approval_requests' => '*',
+            'payment_approval_requests' => '*',
+            'payment_approval_requests_review' => '*',
+            'payment_approval_requests_mark_paid' => '*',
+            'payment_approval_requests_admin' => '*',
+            'internal_approval_requests_admin' => '*',
             'qc' => '*',
             'tickets' => '*',
             'finance' => '*',
@@ -548,6 +649,34 @@ class RolePermissionSeeder extends Seeder
             foreach ($groups as $group => $selection) {
                 $groupPermissions = collect($this->permissionGroups[$group]);
                 $names = $names->merge($selection === '*' ? $groupPermissions : collect($selection));
+            }
+
+            // A role already trusted with tasks.view (self-service) or
+            // attendance.manage (reviewing leave) keeps the exact same net
+            // access now that My Attendance/My Payroll/Leave Request have
+            // their own dedicated permissions, instead of silently losing
+            // it the moment those stop riding on tasks.view/
+            // attendance.manage.
+            if ($names->contains('tasks.view')) {
+                $names = $names->merge(['my_attendance.view', 'my_payroll.view', 'leave_requests.view', 'leave_requests.create']);
+            }
+            if ($names->contains('attendance.manage')) {
+                $names = $names->merge(['leave_requests.approve', 'leave_requests.reject']);
+            }
+            // Client Details on a Work Order's Site tab used to be shown to
+            // anyone who could see the work order at all - keep that net
+            // access, now via its own permission Admin can later revoke
+            // per role/user without touching work_orders.view itself.
+            if ($names->contains('work_orders.view')) {
+                $names = $names->merge(['work_orders.client_details_view']);
+            }
+            // The Clients menu and New Client button used to be shown to
+            // anyone who could see Enquiries at all, with no permission of
+            // their own. Keep that net access, now via dedicated
+            // clients.view/clients.create permissions Admin can later
+            // revoke per role/user without touching enquiries.view itself.
+            if ($names->contains('enquiries.view')) {
+                $names = $names->merge(['clients.view', 'clients.create']);
             }
 
             $role->syncPermissions($names->unique()->values());

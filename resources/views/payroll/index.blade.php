@@ -126,22 +126,24 @@
                                 </td>
                                 <td class="px-4 py-3 text-right">
                                     @if ($row->employee)
-                                        <details>
-                                            <summary class="cursor-pointer list-none text-sm font-medium text-indigo-600 hover:underline">Generate Payroll</summary>
-                                            <form method="POST" action="{{ route('payroll.generate-from-attendance') }}" class="mt-2 space-y-1 text-left">
-                                                @csrf
-                                                <input type="hidden" name="employee_id" value="{{ $row->employee->id }}">
-                                                <input type="hidden" name="month" value="{{ $month }}">
-                                                <input type="hidden" name="year" value="{{ $year }}">
-                                                <input type="number" step="0.01" min="0" name="allowances" placeholder="Allowance" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                                <input type="number" step="0.01" min="0" name="overtime_amount" placeholder="Overtime" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                                <input type="number" step="0.01" min="0" name="incentive" placeholder="Incentive" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                                <input type="number" step="0.01" min="0" name="other_payments" placeholder="Other Payments" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                                <input type="number" step="0.01" min="0" name="deductions" placeholder="Deductions" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                                <button class="mt-1 w-32 rounded-md bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-500">Generate</button>
-                                            </form>
-                                        </details>
-                                        <p class="mt-1 text-[10px] text-gray-400">Uses {{ \Carbon\Carbon::create($year, $month, 1)->format('F Y') }} attendance</p>
+                                        @canany(['payroll.create', 'payroll.edit'])
+                                            <details>
+                                                <summary class="cursor-pointer list-none text-sm font-medium text-indigo-600 hover:underline">Generate Payroll</summary>
+                                                <form method="POST" action="{{ route('payroll.generate-from-attendance') }}" class="mt-2 space-y-1 text-left">
+                                                    @csrf
+                                                    <input type="hidden" name="employee_id" value="{{ $row->employee->id }}">
+                                                    <input type="hidden" name="month" value="{{ $month }}">
+                                                    <input type="hidden" name="year" value="{{ $year }}">
+                                                    <input type="number" step="0.01" min="0" name="allowances" placeholder="Allowance" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                    <input type="number" step="0.01" min="0" name="overtime_amount" placeholder="Overtime" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                    <input type="number" step="0.01" min="0" name="incentive" placeholder="Incentive" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                    <input type="number" step="0.01" min="0" name="other_payments" placeholder="Other Payments" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                    <input type="number" step="0.01" min="0" name="deductions" placeholder="Deductions" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                    <button class="mt-1 w-32 rounded-md bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-500">Generate</button>
+                                                </form>
+                                            </details>
+                                            <p class="mt-1 text-[10px] text-gray-400">Uses {{ \Carbon\Carbon::create($year, $month, 1)->format('F Y') }} attendance</p>
+                                        @endcanany
                                     @endif
                                 </td>
                             </tr>
@@ -221,21 +223,23 @@
                                     </details>
                                 </td>
                                 <td class="px-4 py-3 text-right">
-                                    <details>
-                                        <summary class="cursor-pointer list-none text-sm font-medium text-indigo-600 hover:underline">Generate Payroll</summary>
-                                        <form method="POST" action="{{ route('payroll.generate-from-attendance') }}" class="mt-2 space-y-1 text-left">
-                                            @csrf
-                                            <input type="hidden" name="employee_id" value="{{ $employee->id }}">
-                                            <input type="hidden" name="month" value="{{ $month }}">
-                                            <input type="hidden" name="year" value="{{ $year }}">
-                                            <input type="number" step="0.01" min="0" name="allowances" placeholder="Allowance" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                            <input type="number" step="0.01" min="0" name="overtime_amount" placeholder="Overtime" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                            <input type="number" step="0.01" min="0" name="incentive" placeholder="Incentive" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                            <input type="number" step="0.01" min="0" name="other_payments" placeholder="Other Payments" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                            <input type="number" step="0.01" min="0" name="deductions" placeholder="Deductions" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                            <button class="mt-1 w-32 rounded-md bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-500">Generate</button>
-                                        </form>
-                                    </details>
+                                    @canany(['payroll.create', 'payroll.edit'])
+                                        <details>
+                                            <summary class="cursor-pointer list-none text-sm font-medium text-indigo-600 hover:underline">Generate Payroll</summary>
+                                            <form method="POST" action="{{ route('payroll.generate-from-attendance') }}" class="mt-2 space-y-1 text-left">
+                                                @csrf
+                                                <input type="hidden" name="employee_id" value="{{ $employee->id }}">
+                                                <input type="hidden" name="month" value="{{ $month }}">
+                                                <input type="hidden" name="year" value="{{ $year }}">
+                                                <input type="number" step="0.01" min="0" name="allowances" placeholder="Allowance" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                <input type="number" step="0.01" min="0" name="overtime_amount" placeholder="Overtime" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                <input type="number" step="0.01" min="0" name="incentive" placeholder="Incentive" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                <input type="number" step="0.01" min="0" name="other_payments" placeholder="Other Payments" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                <input type="number" step="0.01" min="0" name="deductions" placeholder="Deductions" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                <button class="mt-1 w-32 rounded-md bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-500">Generate</button>
+                                            </form>
+                                        </details>
+                                    @endcanany
                                 </td>
                             </tr>
                         @endif
@@ -289,11 +293,13 @@
                                                             <td class="pr-3 py-1">{{ $payment->paid_on->format('d M Y') }}</td>
                                                             <td class="pr-3 py-1 text-right">₹{{ number_format($payment->amount, 2) }}</td>
                                                             <td class="pr-3 py-1 text-right">
-                                                                <form method="POST" action="{{ route('payroll.payments.destroy', [$payroll, $payment]) }}" onsubmit="return confirm('Remove this settlement record? This cannot be undone.')">
-                                                                    @csrf
-                                                                    @method('DELETE')
-                                                                    <button type="submit" class="text-red-600 hover:underline">Remove</button>
-                                                                </form>
+                                                                @can('payroll.process_payment')
+                                                                    <form method="POST" action="{{ route('payroll.payments.destroy', [$payroll, $payment]) }}" onsubmit="return confirm('Remove this settlement record? This cannot be undone.')">
+                                                                        @csrf
+                                                                        @method('DELETE')
+                                                                        <button type="submit" class="text-red-600 hover:underline">Remove</button>
+                                                                    </form>
+                                                                @endcan
                                                             </td>
                                                         </tr>
                                                     @endforeach
@@ -306,23 +312,25 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     @if ($payroll->status !== 'paid')
-                                        <form method="POST" action="{{ route('payroll.record-payment', $payroll) }}" class="flex items-center gap-1">
-                                            @csrf
-                                            <input type="date" name="paid_on" value="{{ now()->format('Y-m-d') }}" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                            <input type="number" step="0.01" min="0.01" max="{{ $payroll->remaining() }}" name="amount" value="{{ number_format($payroll->remaining(), 2, '.', '') }}" class="w-24 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
-                                            <button class="text-sm text-emerald-600 hover:underline">Pay</button>
-                                        </form>
+                                        @can('payroll.process_payment')
+                                            <form method="POST" action="{{ route('payroll.record-payment', $payroll) }}" class="flex items-center gap-1">
+                                                @csrf
+                                                <input type="date" name="paid_on" value="{{ now()->format('Y-m-d') }}" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                <input type="number" step="0.01" min="0.01" max="{{ $payroll->remaining() }}" name="amount" value="{{ number_format($payroll->remaining(), 2, '.', '') }}" class="w-24 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
+                                                <button class="text-sm text-emerald-600 hover:underline">Pay</button>
+                                            </form>
+                                        @endcan
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-right space-x-3">
                                     <a href="{{ route('payroll.pdf', $payroll) }}" class="text-sm text-indigo-600 hover:underline">PDF</a>
-                                    @if (auth()->user()->hasRole('Admin'))
+                                    @can('payroll.delete')
                                         <form method="POST" action="{{ route('payroll.destroy', $payroll) }}" class="inline" onsubmit="return confirm('Remove this payroll record for {{ $payroll->employee->name }} ({{ \Carbon\Carbon::create($payroll->year, $payroll->month, 1)->format('F Y') }})? This also removes its settlement history and cannot be undone.')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-sm text-red-600 hover:underline">Remove</button>
                                         </form>
-                                    @endif
+                                    @endcan
                                 </td>
                             </tr>
                         @empty
@@ -335,6 +343,7 @@
 
         <x-card>
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Process Payroll</h3>
+            @canany(['payroll.create', 'payroll.edit'])
             <form method="POST" action="{{ route('payroll.store') }}" class="space-y-3">
                 @csrf
                 <input type="hidden" name="month" value="{{ $month }}">
@@ -353,6 +362,9 @@
                 <x-text-input type="number" step="0.01" name="advance_deducted" placeholder="Advance Deducted" class="w-full" />
                 <x-primary-button class="w-full justify-center">Save Payroll</x-primary-button>
             </form>
+            @else
+                <p class="text-sm text-gray-400">You don't have permission to create or edit payroll entries.</p>
+            @endcanany
         </x-card>
     </div>
 </x-app-layout>

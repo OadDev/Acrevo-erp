@@ -48,6 +48,7 @@
                     <th class="px-4 py-2">Hours</th>
                     <th class="px-4 py-2 text-right">Salary</th>
                     <th class="px-4 py-2 text-right">Advance</th>
+                    <th class="px-4 py-2">Remarks</th>
                     @canany(['wo_attendance.edit', 'wo_attendance.delete'])
                         <th class="px-4 py-2">Actions</th>
                     @endcanany
@@ -65,6 +66,7 @@
                         <td class="px-4 py-2">{{ $attendance->hours_worked ?? '—' }}</td>
                         <td class="px-4 py-2 text-right">{{ $attendance->salary ? '₹'.number_format($attendance->salary, 2) : '—' }}</td>
                         <td class="px-4 py-2 text-right">{{ $attendance->advance ? '₹'.number_format($attendance->advance, 2) : '—' }}</td>
+                        <td class="px-4 py-2">{{ $attendance->remarks ?? '—' }}</td>
                         @canany(['wo_attendance.edit', 'wo_attendance.delete'])
                             <td class="whitespace-nowrap px-4 py-2">
                                 @can('wo_attendance.edit')
@@ -82,7 +84,7 @@
                     </tr>
                     @can('wo_attendance.edit')
                         <tr x-show="editAttendance === {{ $attendance->id }}" x-cloak>
-                            <td colspan="10" class="bg-gray-50 px-4 py-2 dark:bg-gray-900">
+                            <td colspan="11" class="bg-gray-50 px-4 py-2 dark:bg-gray-900">
                                 <form method="POST" action="{{ route('work-orders.attendance.update', [$workOrder, $attendance]) }}" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                                     @csrf
                                     @method('PUT')
@@ -98,13 +100,14 @@
                                     <x-text-input type="number" min="0" name="break_minutes" value="{{ $attendance->break_minutes }}" placeholder="Break (mins)" class="text-xs" />
                                     <x-text-input type="number" step="0.01" name="salary" value="{{ $attendance->salary }}" placeholder="Salary" class="text-xs" />
                                     <x-text-input type="number" step="0.01" name="advance" value="{{ $attendance->advance }}" placeholder="Advance" class="text-xs" />
+                                    <x-text-input type="text" name="remarks" value="{{ $attendance->remarks }}" placeholder="Remarks" class="col-span-2 text-xs" />
                                     <button class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500">Save</button>
                                 </form>
                             </td>
                         </tr>
                     @endif
                 @empty
-                    <tr><td colspan="10" class="px-4 py-6 text-center text-gray-400">{{ request()->hasAny(['att_worker_id', 'att_from', 'att_to']) ? 'No attendance matches this filter.' : 'No attendance recorded yet.' }}</td></tr>
+                    <tr><td colspan="11" class="px-4 py-6 text-center text-gray-400">{{ request()->hasAny(['att_worker_id', 'att_from', 'att_to']) ? 'No attendance matches this filter.' : 'No attendance recorded yet.' }}</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -130,6 +133,7 @@
             <x-text-input type="number" min="0" name="break_minutes" placeholder="Lunch/Break (mins)" class="text-sm" />
             <x-text-input type="number" step="0.01" name="salary" placeholder="Salary" class="text-sm" />
             <x-text-input type="number" step="0.01" name="advance" placeholder="Advance" class="text-sm" />
+            <x-text-input type="text" name="remarks" placeholder="Remarks" class="col-span-2 text-sm lg:col-span-2" />
             <x-primary-button class="col-span-2 justify-center sm:col-span-4 lg:col-span-9">Record Attendance</x-primary-button>
         </form>
     @endcan

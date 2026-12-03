@@ -28,10 +28,31 @@ class Employee extends Model implements HasMedia
 
     protected $sequenceColumn = 'employee_code';
 
+    /**
+     * Roles whose attendance/payroll is tracked as "Employee Payroll" (HR >
+     * Attendance) rather than "WO Workers Payroll" (a work order's M.Book).
+     */
+    public const STAFF_ROLES = ['Sales', 'HR', 'Finance', 'Executive Team Leader', 'QC Officer'];
+
+    /**
+     * Every role this ERP ships with, i.e. not a role an Admin created
+     * afterwards from Roles & Permissions. scopeStaff() and
+     * UserController::EMPLOYEE_LINKED_ROLES both use this to tell "a brand
+     * new custom role" apart from "one of the named roles that was
+     * deliberately kept out of Attendance/Payroll/Employee-linking" - a
+     * role not in this list is always treated as staff/employee-linked by
+     * default, since there's no prior deliberate decision to exclude it.
+     */
+    public const BUILT_IN_ROLES = [
+        'Admin', 'Sales', 'Marketing', 'HR', 'Executive Team Leader', 'Worker',
+        'QC Officer', 'Finance', 'Management', 'Legal', 'Auditor', 'Sub Contractor',
+        'Client', 'Demo',
+    ];
+
     protected $fillable = [
         'employee_code', 'user_id', 'name', 'phone', 'date_of_birth', 'email', 'designation',
         'qualification', 'experience_summary', 'department_id', 'skill_set', 'employment_type', 'joining_date',
-        'relieving_date', 'status', 'salary_type', 'salary_amount', 'address',
+        'relieving_date', 'status', 'is_wfh', 'salary_type', 'salary_amount', 'address',
         'emergency_contact_name', 'emergency_contact_phone', 'exit_notes', 'created_by',
     ];
 
@@ -43,6 +64,7 @@ class Employee extends Model implements HasMedia
             'joining_date' => 'date',
             'relieving_date' => 'date',
             'salary_amount' => 'decimal:2',
+            'is_wfh' => 'boolean',
         ];
     }
 
@@ -105,24 +127,18 @@ class Employee extends Model implements HasMedia
     }
 
     /**
-     * Employees whose attendance belongs on HR's Attendance screen and the
-     * Employee Payroll: linked to a User holding my_attendance.view or
-     * my_payroll.view - permission-based rather than hardcoded to specific
-     * role names (Sales, HR, Finance, Executive Team Leader, QC Officer
-     * previously), so a custom role granted either permission is tracked
-     * here too.
-     *
-     * Worker is the one deliberate exception: it also holds
-     * my_attendance.view/my_payroll.view (so a Worker sees their own
-     * attendance/payroll self-service pages, same as any other role), but
-     * a Worker's attendance is entered exclusively via a work order's
-     * Measurement Book, never through this staff list - including Worker
-     * here would let HR double-enter/overwrite that Measurement-Book-
-     * sourced attendance from this unrelated screen.
+     * Employees whose attendance belongs on the Employee Payroll: linked to
+     * a User with one of the STAFF_ROLES (Sales, HR, Finance, Executive
+     * Team Leader, QC Officer) - or, so a newly created custom role isn't
+     * invisible here just because nobody could have named it in advance,
+     * any role this ERP doesn't ship with. A built-in role deliberately
+     * kept out of STAFF_ROLES (Worker, Marketing, Management, Auditor,
+     * Legal, Sub Contractor, Client, Demo, Admin) stays out.
      */
     public function scopeStaff(Builder $query): Builder
     {
-        return $query->whereHas('user', fn ($q) => $q->permission(['my_attendance.view', 'my_payroll.view'])
-            ->whereDoesntHave('roles', fn ($r) => $r->where('name', 'Worker')));
+        return $query->whereHas('user', fn ($q) => $q
+            ->whereHas('roles', fn ($q2) => $q2->whereIn('name', self::STAFF_ROLES))
+            ->orWhereHas('roles', fn ($q2) => $q2->whereNotIn('name', self::BUILT_IN_ROLES)));
     }
 }

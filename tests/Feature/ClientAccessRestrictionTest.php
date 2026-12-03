@@ -17,8 +17,10 @@ use Tests\TestCase;
  * management for free. These tests cover the fix: that set of actions now
  * needs the new clients.manage permission, which only Admin holds - Sales
  * and Marketing keep their existing view access to Client details, and
- * Marketing is further scoped down to Enquiry Add/Edit and Site Visit Edit
- * only.
+ * Marketing is further scoped down to Enquiry Add/Edit only - it was never
+ * granted site_visits.edit, so now that Site Visit View is properly
+ * read-only (see EnquiryClientPermissionScopeTest for the Enquiry side of
+ * that same fix), Marketing can see but not edit a Site Visit.
  */
 class ClientAccessRestrictionTest extends TestCase
 {
@@ -119,7 +121,7 @@ class ClientAccessRestrictionTest extends TestCase
         $this->assertNotNull($enquiry->fresh());
     }
 
-    public function test_marketing_can_edit_a_site_visit_but_not_mark_it_complete(): void
+    public function test_marketing_can_view_but_not_edit_or_complete_a_site_visit(): void
     {
         $admin = $this->admin();
         $marketing = $this->staffUser($admin, 'Marketing');
@@ -134,11 +136,14 @@ class ClientAccessRestrictionTest extends TestCase
         ]);
 
         $response = $this->actingAs($marketing)->get('/site-visits');
-        $response->assertOk()->assertSee('Edit')->assertDontSee('Mark Complete')->assertDontSee('Schedule Site Visit');
+        $response->assertOk()->assertDontSee('Edit')->assertDontSee('Mark Complete')->assertDontSee('Schedule Site Visit');
 
+        $this->actingAs($marketing)->get("/site-visits/{$siteVisit->id}/edit")->assertForbidden();
         $this->actingAs($marketing)->put("/site-visits/{$siteVisit->id}", [
             'enquiry_id' => $enquiry->id, 'scheduled_at' => now()->addDays(2)->format('Y-m-d H:i:s'), 'assigned_to' => $marketing->id,
-        ])->assertRedirect();
-        $this->assertNotSame($siteVisit->scheduled_at, $siteVisit->fresh()->scheduled_at);
+        ])->assertForbidden();
+        $this->actingAs($marketing)->post("/site-visits/{$siteVisit->id}/complete")->assertForbidden();
+        $this->assertTrue($siteVisit->scheduled_at->eq($siteVisit->fresh()->scheduled_at));
+        $this->assertSame('scheduled', $siteVisit->fresh()->status);
     }
 }

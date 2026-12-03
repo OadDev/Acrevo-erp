@@ -21,6 +21,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
+    // Pinged by the WFH idle-logout timer (resources/js/wfh-idle-logout.js)
+    // on genuine mouse/keyboard activity, not just page navigation - the
+    // EnforceWfhIdleLogout middleware (registered on the whole 'web'
+    // group) does the actual work of refreshing or expiring the session,
+    // this route just needs to be a request that passes through it.
+    Route::post('/heartbeat', fn () => response()->noContent())->name('heartbeat');
+
     require __DIR__.'/modules.php';
 });
 

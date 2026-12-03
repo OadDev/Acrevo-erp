@@ -35,7 +35,7 @@
         </x-card>
     </div>
 
-    @can('work_schedules.manage')
+    @can('work_schedules.create')
         <x-card class="mb-6">
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Add Work</h3>
             <form method="POST" action="{{ route('sites.work-schedule.store', $site) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" x-data="{ mode: '{{ $schedules->isEmpty() ? 'independent' : 'depends_on' }}' }">
@@ -90,6 +90,18 @@
                         </div>
                     </div>
                 @endif
+                @if ($schedules->isNotEmpty())
+                    <div class="sm:col-span-2 lg:col-span-2">
+                        <x-input-label value="Insert Position" />
+                        <x-select-input name="insert_before_schedule_id" class="mt-1 block w-full">
+                            <option value="">At the end</option>
+                            @foreach ($schedules as $existing)
+                                <option value="{{ $existing->id }}">Before: {{ $existing->work_name }}</option>
+                            @endforeach
+                        </x-select-input>
+                        <p class="mt-1 text-xs text-gray-400">Later works shift down automatically - nothing is deleted or recreated.</p>
+                    </div>
+                @endif
                 <div class="sm:col-span-2 lg:col-span-4">
                     <x-input-label for="work_details" value="Notes (optional)" />
                     <textarea id="work_details" name="work_details" rows="2" class="mt-1 block w-full rounded-lg border-gray-200 text-sm dark:border-gray-700 dark:bg-gray-800"></textarea>
@@ -130,9 +142,9 @@
                                 <th class="px-4 py-3">Delay / Remarks</th>
                             @endcan
                             <th class="px-4 py-3">Status</th>
-                            @can('work_schedules.manage')
+                            @canany(['work_schedules.edit', 'work_schedules.remove'])
                                 <th class="px-4 py-3"></th>
-                            @endcan
+                            @endcanany
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -191,16 +203,21 @@
                                     </td>
                                 @endcan
                                 <td class="px-4 py-3"><x-badge :status="$schedule->status" /></td>
-                                @can('work_schedules.manage')
+                                @canany(['work_schedules.edit', 'work_schedules.remove'])
                                     <td class="px-4 py-3 text-right whitespace-nowrap">
-                                        <button type="button" x-data x-on:click="$dispatch('open-modal', 'edit-schedule-{{ $schedule->id }}')" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
-                                        <form method="POST" action="{{ route('sites.work-schedule.destroy', [$site, $schedule]) }}" class="inline" onsubmit="return confirm('Remove this work schedule item? Later works will be recalculated.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="ml-2 text-xs font-medium text-rose-600 hover:underline">Remove</button>
-                                        </form>
+                                        @can('work_schedules.edit')
+                                            <button type="button" x-data x-on:click="$dispatch('open-modal', 'edit-schedule-{{ $schedule->id }}')" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
+                                            <button type="button" x-data x-on:click="$dispatch('open-modal', 'move-schedule-{{ $schedule->id }}')" class="ml-2 text-xs font-medium text-gray-500 hover:underline">Move</button>
+                                        @endcan
+                                        @can('work_schedules.remove')
+                                            <form method="POST" action="{{ route('sites.work-schedule.destroy', [$site, $schedule]) }}" class="inline" onsubmit="return confirm('Remove this work schedule item? Later works will be recalculated.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="ml-2 text-xs font-medium text-rose-600 hover:underline">Remove</button>
+                                            </form>
+                                        @endcan
                                     </td>
-                                @endcan
+                                @endcanany
                             </tr>
                         @endforeach
                     </tbody>
@@ -209,9 +226,29 @@
         @endif
     </x-card>
 
-    @can('work_schedules.manage')
+    @can('work_schedules.edit')
         @foreach ($schedules as $schedule)
-            @php $priorSchedules = $schedules->filter(fn ($s) => $s->id < $schedule->id); @endphp
+            @php $priorSchedules = $schedules->filter(fn ($s) => $s->sequence_order < $schedule->sequence_order); @endphp
+            <x-modal :name="'move-schedule-'.$schedule->id" max-width="sm">
+                <form method="POST" action="{{ route('sites.work-schedule.move', [$site, $schedule]) }}" class="p-6">
+                    @csrf
+                    @method('PATCH')
+                    <h3 class="mb-4 text-lg font-semibold text-gray-800 dark:text-gray-100">Move — {{ $schedule->work_name }}</h3>
+                    <x-input-label value="Move To" />
+                    <x-select-input name="before_schedule_id" class="mt-1 block w-full">
+                        <option value="">At the end</option>
+                        @foreach ($schedules as $other)
+                            @continue($other->id === $schedule->id)
+                            <option value="{{ $other->id }}">Before: {{ $other->work_name }}</option>
+                        @endforeach
+                    </x-select-input>
+                    <p class="mt-2 text-xs text-gray-400">Other works shift to make room - nothing is deleted, so progress and actual dates stay as recorded. If anything here still depends on a work that would end up after it, you'll need to fix that dependency first.</p>
+                    <div class="mt-6 flex justify-end gap-2">
+                        <button type="button" x-data x-on:click="$dispatch('close-modal', 'move-schedule-{{ $schedule->id }}')" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Cancel</button>
+                        <x-primary-button type="submit">Move</x-primary-button>
+                    </div>
+                </form>
+            </x-modal>
             <x-modal :name="'edit-schedule-'.$schedule->id" max-width="lg">
                 <form method="POST" action="{{ route('sites.work-schedule.update', [$site, $schedule]) }}" class="p-6" x-data="{ mode: '{{ $schedule->schedule_mode }}' }">
                     @csrf

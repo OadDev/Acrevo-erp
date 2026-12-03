@@ -35,7 +35,7 @@
                 <thead>
                     <tr>
                         <th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Break</th>
-                        <th class="text-right">Hours</th><th class="text-right">Salary</th><th class="text-right">Advance</th>
+                        <th class="text-right">Hours</th><th class="text-right">Salary</th><th class="text-right">Advance</th><th>Remarks</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -49,6 +49,7 @@
                             <td class="text-right">{{ $record->hours_worked ?? '—' }}</td>
                             <td class="text-right">{{ $record->salary ? 'Rs. '.number_format($record->salary, 2) : '—' }}</td>
                             <td class="text-right">{{ $record->advance ? 'Rs. '.number_format($record->advance, 2) : '—' }}</td>
+                            <td>{{ $record->remarks ?? '—' }}</td>
                         </tr>
                     @endforeach
                     <tr class="subtotal">
@@ -61,6 +62,7 @@
                         <td class="text-right">{{ $entries->sum('hours_worked') }}</td>
                         <td class="text-right">Rs. {{ number_format($entries->sum('salary'), 2) }}</td>
                         <td class="text-right">Rs. {{ number_format($entries->sum('advance'), 2) }}</td>
+                        <td></td>
                     </tr>
                 </tbody>
             </table>

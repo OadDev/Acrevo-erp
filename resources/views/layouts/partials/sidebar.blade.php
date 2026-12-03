@@ -42,6 +42,8 @@
                 <x-nav-group label="Sales & Marketing">
                     @can('enquiries.view')
                         <x-nav-link :href="route('enquiries.index')" :active="request()->routeIs('enquiries.*')" icon="inbox">Enquiries</x-nav-link>
+                    @endcan
+                    @can('clients.view')
                         <x-nav-link :href="route('clients.index')" :active="request()->routeIs('clients.*')" icon="users">Clients</x-nav-link>
                     @endcan
                     @can('site_visits.view')
@@ -78,16 +80,18 @@
                 </x-nav-group>
             @endcanany
 
-            @if (auth()->user()->can('assigned_work.view') || (auth()->user()->can('my_payroll.view') && auth()->user()->employee) || (auth()->user()->can('my_attendance.view') && auth()->user()->employee) || auth()->user()->can('subcontractor_finance.view'))
+            @if (auth()->user()->can('assigned_work.view') || ((auth()->user()->can('my_payroll.view') || auth()->user()->can('my_attendance.view')) && auth()->user()->employee) || auth()->user()->can('subcontractor_finance.view'))
                 <x-nav-group label="Executive Team">
                     @can('assigned_work.view')
                         <x-nav-link :href="route('my-work-orders.index')" :active="request()->routeIs('my-work-orders.*')" icon="hard-hat">My Work Orders</x-nav-link>
                     @endcan
-                    @if (auth()->user()->can('my_payroll.view') && auth()->user()->employee)
-                        <x-nav-link :href="route('my-payroll.index')" :active="request()->routeIs('my-payroll.*')" icon="wallet">My Payroll</x-nav-link>
-                    @endif
-                    @if (auth()->user()->can('my_attendance.view') && auth()->user()->employee)
-                        <x-nav-link :href="route('my-attendance.index')" :active="request()->routeIs('my-attendance.*')" icon="calendar-check">My Attendance</x-nav-link>
+                    @if (auth()->user()->employee)
+                        @can('my_payroll.view')
+                            <x-nav-link :href="route('my-payroll.index')" :active="request()->routeIs('my-payroll.*')" icon="wallet">My Payroll</x-nav-link>
+                        @endcan
+                        @can('my_attendance.view')
+                            <x-nav-link :href="route('my-attendance.index')" :active="request()->routeIs('my-attendance.*')" icon="calendar-check">My Attendance</x-nav-link>
+                        @endcan
                     @endif
                     @can('subcontractor_finance.view')
                         <x-nav-link :href="route('finance.my-payments')" :active="request()->routeIs('finance.my-payments')" icon="banknote">Finance</x-nav-link>
@@ -132,19 +136,29 @@
                 </x-nav-group>
             @endcan
 
-            @can('tasks.view')
+            @canany(['tasks.view', 'leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject', 'internal_approval_requests.view', 'internal_approval_requests.create_apply', 'internal_approval_requests.approve', 'internal_approval_requests.modify', 'internal_approval_requests.reject'])
                 <x-nav-group label="Task">
-                    <x-nav-link :href="route('tasks.index', ['type' => 'common'])" :active="request()->routeIs('tasks.*') && request('type') !== 'calendar'" icon="clipboard">Common Task</x-nav-link>
-                    <x-nav-link :href="route('tasks.index', ['type' => 'calendar'])" :active="request()->routeIs('tasks.*') && request('type') === 'calendar'" icon="calendar-check">Calendar Task</x-nav-link>
-                    <x-nav-link :href="route('leave-requests.index')" :active="request()->routeIs('leave-requests.*')" icon="calendar-check">Leave Requests</x-nav-link>
+                    @can('tasks.view')
+                        <x-nav-link :href="route('tasks.index', ['type' => 'common'])" :active="request()->routeIs('tasks.*') && request('type') !== 'calendar'" icon="clipboard">Common Task</x-nav-link>
+                        <x-nav-link :href="route('tasks.index', ['type' => 'calendar'])" :active="request()->routeIs('tasks.*') && request('type') === 'calendar'" icon="calendar-check">Calendar Task</x-nav-link>
+                    @endcan
+                    @canany(['leave_requests.view', 'leave_requests.create', 'leave_requests.approve', 'leave_requests.reject'])
+                        <x-nav-link :href="route('leave-requests.index')" :active="request()->routeIs('leave-requests.*')" icon="calendar-check">Leave Requests</x-nav-link>
+                    @endcanany
+                    @canany(['internal_approval_requests.view', 'internal_approval_requests.create_apply', 'internal_approval_requests.approve', 'internal_approval_requests.modify', 'internal_approval_requests.reject'])
+                        <x-nav-link :href="route('internal-approval-requests.index')" :active="request()->routeIs('internal-approval-requests.*')" icon="check-circle">Internal Approval Requests</x-nav-link>
+                    @endcanany
                 </x-nav-group>
-            @endcan
+            @endcanany
 
-            @canany(['finance.view', 'legal.view', 'audit.view', 'company_records.view'])
+            @canany(['finance.view', 'legal.view', 'audit.view', 'company_records.view', 'payment_approval_requests.view', 'payment_approval_requests.create', 'payment_approval_requests.approve', 'payment_approval_requests.reject', 'payment_approval_requests.request_clarification'])
                 <x-nav-group label="Management">
                     @can('finance.view')
                         <x-nav-link :href="route('finance.index')" :active="request()->routeIs('finance.*')" icon="banknote">Finance</x-nav-link>
                     @endcan
+                    @canany(['payment_approval_requests.view', 'payment_approval_requests.create', 'payment_approval_requests.approve', 'payment_approval_requests.reject', 'payment_approval_requests.request_clarification'])
+                        <x-nav-link :href="route('payment-approval-requests.index')" :active="request()->routeIs('payment-approval-requests.*')" icon="wallet">Payment Approval Requests</x-nav-link>
+                    @endcanany
                     @can('legal.view')
                         <x-nav-link :href="route('legal.index')" :active="request()->routeIs('legal.*')" icon="scale">Legal</x-nav-link>
                     @endcan
@@ -187,7 +201,7 @@
                 </x-nav-group>
             @endcan
 
-            @canany(['users.view', 'roles.view', 'activity_logs.view', 'tasks.manage', 'masters.manage', 'system_settings.manage', 'companies.manage', 'items.manage'])
+            @canany(['users.view', 'roles.view', 'activity_logs.view', 'audit_logs.view', 'tasks.manage', 'masters.manage', 'system_settings.manage', 'companies.manage', 'items.manage'])
                 <x-nav-group label="Administration">
                     @can('users.view')
                         <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')" icon="user-cog">Users</x-nav-link>
@@ -210,9 +224,13 @@
                     @can('activity_logs.view')
                         <x-nav-link :href="route('admin.activity-logs.index')" :active="request()->routeIs('admin.activity-logs.*')" icon="history">Activity Logs</x-nav-link>
                     @endcan
+                    @can('audit_logs.view')
+                        <x-nav-link :href="route('admin.login-activities.index')" :active="request()->routeIs('admin.login-activities.*')" icon="clock">Login Activity</x-nav-link>
+                    @endcan
                     @can('system_settings.manage')
                         <x-nav-link :href="route('admin.settings.mail.edit')" :active="request()->routeIs('admin.settings.mail.*')" icon="mail">Mail Settings</x-nav-link>
                         <x-nav-link :href="route('admin.settings.login-page.edit')" :active="request()->routeIs('admin.settings.login-page.*')" icon="image">Login Page</x-nav-link>
+                        <x-nav-link :href="route('admin.settings.wfh-auto-logout.edit')" :active="request()->routeIs('admin.settings.wfh-auto-logout.*')" icon="clock">WFH Auto-Logout</x-nav-link>
                     @endcan
                 </x-nav-group>
             @endcanany
