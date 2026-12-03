@@ -78,17 +78,17 @@
                 </x-nav-group>
             @endcanany
 
-            @if (auth()->user()->can('assigned_work.view') || (auth()->user()->can('tasks.view') && auth()->user()->employee) || auth()->user()->can('subcontractor_finance.view'))
+            @if (auth()->user()->can('assigned_work.view') || (auth()->user()->can('my_payroll.view') && auth()->user()->employee) || (auth()->user()->can('my_attendance.view') && auth()->user()->employee) || auth()->user()->can('subcontractor_finance.view'))
                 <x-nav-group label="Executive Team">
                     @can('assigned_work.view')
                         <x-nav-link :href="route('my-work-orders.index')" :active="request()->routeIs('my-work-orders.*')" icon="hard-hat">My Work Orders</x-nav-link>
                     @endcan
-                    @can('tasks.view')
-                        @if (auth()->user()->employee)
-                            <x-nav-link :href="route('my-payroll.index')" :active="request()->routeIs('my-payroll.*')" icon="wallet">My Payroll</x-nav-link>
-                            <x-nav-link :href="route('my-attendance.index')" :active="request()->routeIs('my-attendance.*')" icon="calendar-check">My Attendance</x-nav-link>
-                        @endif
-                    @endcan
+                    @if (auth()->user()->can('my_payroll.view') && auth()->user()->employee)
+                        <x-nav-link :href="route('my-payroll.index')" :active="request()->routeIs('my-payroll.*')" icon="wallet">My Payroll</x-nav-link>
+                    @endif
+                    @if (auth()->user()->can('my_attendance.view') && auth()->user()->employee)
+                        <x-nav-link :href="route('my-attendance.index')" :active="request()->routeIs('my-attendance.*')" icon="calendar-check">My Attendance</x-nav-link>
+                    @endif
                     @can('subcontractor_finance.view')
                         <x-nav-link :href="route('finance.my-payments')" :active="request()->routeIs('finance.my-payments')" icon="banknote">Finance</x-nav-link>
                     @endcan

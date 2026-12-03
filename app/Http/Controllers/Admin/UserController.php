@@ -94,30 +94,48 @@ class UserController extends Controller
     }
 
     /**
-     * Roles the HR module tracks via an Employee record - not just Workers.
-     * The Worker list, Executive Team membership, and a Worker's own
-     * attendance dashboard key off Employee::user_id for the Worker role;
-     * HR > Attendance needs the same link for Sales/HR/Finance/Executive
-     * Team Leader/QC Officer, since that's who staff attendance is for
-     * (Worker attendance is entered separately, via a work order's M.Book).
-     *
-     * Marketing, Management, and Auditor are added on top of
-     * Employee::STAFF_ROLES deliberately, not by widening STAFF_ROLES
-     * itself: they need an Employee record so Leave Request
-     * (LeaveRequestController::store()) has something to link to, but
-     * STAFF_ROLES also drives HR Attendance and the staff Payroll scope -
-     * pulling those three roles into either was never asked for and would
-     * change their workflow.
+     * Marketing, Management, and Auditor get an Employee record purely so
+     * Leave Request (LeaveRequestController::store(), which only checks
+     * $user->employee - no permission of its own) has something to link
+     * to - unrelated to HR > Attendance or My Attendance/My Payroll below,
+     * so deliberately kept as its own narrow, explicit list rather than
+     * folded into the permission check (which would also surface them in
+     * HR's staff attendance list - never asked for, and a behavior change
+     * this fix isn't making).
      */
-    private const EMPLOYEE_LINKED_ROLES = ['Worker', 'Marketing', 'Management', 'Auditor', ...Employee::STAFF_ROLES];
+    private const LEAVE_REQUEST_ONLY_LINKED_ROLES = ['Marketing', 'Management', 'Auditor'];
+
+    /**
+     * Whether a role needs its users linked to an Employee record - not
+     * just Workers. The Worker list, Executive Team membership, and a
+     * Worker's own attendance dashboard key off Employee::user_id via
+     * assigned_work.view; HR > Attendance and My Attendance/My Payroll
+     * need the same link for any role holding my_attendance.view or
+     * my_payroll.view (Worker attendance is entered separately, via a
+     * work order's M.Book, so assigned_work.view alone is enough there).
+     *
+     * Permission-based rather than hardcoded to specific role names, so a
+     * newly created custom role granted one of these permissions gets an
+     * Employee record synced automatically, the same as a default role.
+     */
+    private function roleNeedsLinkedEmployee(string $roleName): bool
+    {
+        if (in_array($roleName, self::LEAVE_REQUEST_ONLY_LINKED_ROLES, true)) {
+            return true;
+        }
+
+        $role = Role::where('name', $roleName)->first();
+
+        return $role && $role->hasAnyPermission(['assigned_work.view', 'my_attendance.view', 'my_payroll.view']);
+    }
 
     /**
      * Keeps the linked Employee's basic details in sync on every save, for
-     * any role in EMPLOYEE_LINKED_ROLES.
+     * any role that needs one (see roleNeedsLinkedEmployee()).
      */
     private function syncLinkedEmployeeRecord(User $user, array $data): void
     {
-        if (! in_array($data['role'], self::EMPLOYEE_LINKED_ROLES, true)) {
+        if (! $this->roleNeedsLinkedEmployee($data['role'])) {
             return;
         }
 

@@ -134,25 +134,32 @@ class DashboardController extends Controller
 
         $myAttendance = null;
         $myPayroll = null;
-        // Any login linked to an HR Employee record sees their own
-        // attendance/payroll here - Workers (via WO attendance) and the
-        // employee-linked staff roles (Sales, HR, Finance, Executive Team
-        // Leader, QC Officer) alike. An unregistered worker has no login at
-        // all, so this naturally stays empty for them.
-        if ($employee = $user->employee) {
+        // my_attendance.view/my_payroll.view, independently - any role
+        // holding either (and linked to an Employee record) sees that half
+        // of the widget. canViewMyPayroll is tracked separately from
+        // $myPayroll itself, since a null $myPayroll is also the normal
+        // "nothing processed yet this month" case for someone who does
+        // have the permission - the view must not confuse the two.
+        $employee = $user->employee;
+        $canViewMyAttendance = (bool) ($employee && $user->can('my_attendance.view'));
+        $canViewMyPayroll = (bool) ($employee && $user->can('my_payroll.view'));
+
+        if ($canViewMyAttendance) {
             $myAttendance = Attendance::where('employee_id', $employee->id)
                 ->whereMonth('date', now()->month)
                 ->whereYear('date', now()->year)
                 ->with('workOrder')
                 ->orderBy('date')
                 ->get();
+        }
 
+        if ($canViewMyPayroll) {
             $myPayroll = Payroll::where('employee_id', $employee->id)
                 ->where('month', now()->month)
                 ->where('year', now()->year)
                 ->first();
         }
 
-        return view('dashboard', compact('widgets', 'recentActivity', 'myAttendance', 'myPayroll'));
+        return view('dashboard', compact('widgets', 'recentActivity', 'myAttendance', 'myPayroll', 'canViewMyAttendance', 'canViewMyPayroll'));
     }
 }

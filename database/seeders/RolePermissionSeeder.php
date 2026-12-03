@@ -143,6 +143,12 @@ class RolePermissionSeeder extends Seeder
         'tasks' => [
             'tasks.view', 'tasks.create', 'tasks.manage',
         ],
+        'my_attendance' => [
+            'my_attendance.view',
+        ],
+        'my_payroll' => [
+            'my_payroll.view',
+        ],
         'subcontractors' => [
             'subcontractors.view', 'subcontractors.manage',
         ],
@@ -213,6 +219,8 @@ class RolePermissionSeeder extends Seeder
             // old OR-fallback - granted directly now that the fallback is
             // gone, so net access is unchanged.
             'approval_requests' => '*',
+            'my_attendance' => ['my_attendance.view'],
+            'my_payroll' => ['my_payroll.view'],
         ],
         'Marketing' => [
             'sales' => ['enquiries.view', 'enquiries.create', 'enquiries.edit', 'site_visits.view'],
@@ -239,6 +247,8 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'my_attendance' => ['my_attendance.view'],
+            'my_payroll' => ['my_payroll.view'],
         ],
         'Executive Team Leader' => [
             'executive' => '*',
@@ -290,6 +300,8 @@ class RolePermissionSeeder extends Seeder
             // Same net access the 'executive' group's old bundled
             // approval_requests.manage gave this role.
             'approval_requests' => '*',
+            'my_attendance' => ['my_attendance.view'],
+            'my_payroll' => ['my_payroll.view'],
         ],
         'Worker' => [
             'executive' => ['assigned_work.view'],
@@ -309,6 +321,8 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => '*',
             'daily_progress' => '*',
             'approval_requests' => ['approval_requests.view'],
+            'my_attendance' => ['my_attendance.view'],
+            'my_payroll' => ['my_payroll.view'],
         ],
         'QC Officer' => [
             'qc' => '*',
@@ -326,6 +340,8 @@ class RolePermissionSeeder extends Seeder
             'daily_checklist' => ['daily_checklist.view'],
             'daily_progress' => ['daily_progress.view'],
             'approval_requests' => ['approval_requests.view'],
+            'my_attendance' => ['my_attendance.view'],
+            'my_payroll' => ['my_payroll.view'],
         ],
         'Finance' => [
             'finance' => '*',
@@ -351,6 +367,8 @@ class RolePermissionSeeder extends Seeder
             'proforma_invoices' => ['proforma_invoices.view', 'proforma_invoices.download_pdf'],
             'tax_invoices' => '*',
             'delivery_challans' => ['delivery_challans.view', 'delivery_challans.download_pdf'],
+            'my_attendance' => ['my_attendance.view'],
+            'my_payroll' => ['my_payroll.view'],
         ],
         'Management' => [
             'finance' => ['finance.view'],
