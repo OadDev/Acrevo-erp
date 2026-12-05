@@ -141,4 +141,54 @@ class Employee extends Model implements HasMedia
             ->whereHas('roles', fn ($q2) => $q2->whereIn('name', self::STAFF_ROLES))
             ->orWhereHas('roles', fn ($q2) => $q2->whereNotIn('name', self::BUILT_IN_ROLES)));
     }
+
+    /**
+     * Who belongs on WO Workers Payroll: work order workers, minus anyone
+     * holding one of the built-in staff roles (Sales, HR, Finance,
+     * Executive Team Leader, QC Officer). An Executive Team Leader also
+     * has assigned_work.view, which used to put their salary on the
+     * Workers page too - but it's an employee salary, and Worker Payroll
+     * access must never expose one. They stay on Employee Payroll.
+     */
+    public function scopeWorkerPayroll(Builder $query): Builder
+    {
+        return $query->workOrderWorkers()
+            ->whereDoesntHave('user', fn ($q) => $q->whereHas('roles', fn ($q2) => $q2->whereIn('name', self::STAFF_ROLES)));
+    }
+
+    /**
+     * Which payroll section(s) this person's salary belongs to - 'worker'
+     * (WO Workers Payroll, worker_payroll.* permissions) and/or 'employee'
+     * (Employee Payroll, employee_payroll.* permissions). Mirrors the two
+     * pages' own scopes; anyone who isn't a WO worker is treated as
+     * Employee Payroll, so a salary is never exposed to a Worker-Payroll-
+     * only role just because it falls outside both lists.
+     *
+     * @return array<int, string>
+     */
+    public function payrollSections(): array
+    {
+        $isWorker = self::withTrashed()->workerPayroll()->whereKey($this->getKey())->exists();
+        $isStaff = self::withTrashed()->staff()->whereKey($this->getKey())->exists();
+
+        return array_values(array_filter([
+            $isWorker ? 'worker' : null,
+            (! $isWorker || $isStaff) ? 'employee' : null,
+        ]));
+    }
+
+    /**
+     * Whether $user holds $action (view/create/edit/delete/payment) for
+     * this person's payroll section.
+     */
+    public function payrollAllows(User $user, string $action): bool
+    {
+        foreach ($this->payrollSections() as $section) {
+            if ($user->can("{$section}_payroll.{$action}")) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

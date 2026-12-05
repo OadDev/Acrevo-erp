@@ -15,8 +15,11 @@ class EnquiryController extends Controller
 {
     public function index(Request $request): View
     {
+        $visibleStatuses = Enquiry::visibleStatusesFor($request->user());
+
         $enquiries = Enquiry::query()
             ->with(['client', 'assignedTo'])
+            ->visibleTo($request->user())
             ->when($request->get('status'), fn ($q, $status) => $q->where('status', $status))
             ->when($request->get('q'), fn ($q, $search) => $q->where(fn ($q2) => $q2
                 ->where('contact_name', 'like', "%{$search}%")
@@ -26,7 +29,7 @@ class EnquiryController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('enquiries.index', compact('enquiries'));
+        return view('enquiries.index', compact('enquiries', 'visibleStatuses'));
     }
 
     public function create(Request $request): View
@@ -57,11 +60,20 @@ class EnquiryController extends Controller
 
         $enquiry = Enquiry::create($data + ['created_by' => $request->user()->id, 'status' => 'new']);
 
+        // Someone who can create enquiries but isn't allowed to see New
+        // ones (status-wise visibility) lands back on the list instead of
+        // a page they'd be refused.
+        if (! $enquiry->isVisibleTo($request->user())) {
+            return redirect()->route('enquiries.index')->with('success', "Enquiry {$enquiry->enquiry_no} created successfully.");
+        }
+
         return redirect()->route('enquiries.show', $enquiry)->with('success', 'Enquiry created successfully.');
     }
 
     public function show(Enquiry $enquiry): View
     {
+        $this->authorizeStatusVisibility($enquiry);
+
         $enquiry->load(['client.clientLogin.user', 'assignedTo', 'followUps.user', 'siteVisits.assignedTo', 'quotations', 'workOrders']);
         $discussion = app(ConversationService::class)->discussionFor($enquiry, auth()->user());
 
@@ -70,6 +82,8 @@ class EnquiryController extends Controller
 
     public function edit(Enquiry $enquiry): View
     {
+        $this->authorizeStatusVisibility($enquiry);
+
         $salesUsers = User::permission('enquiries.view')->get();
 
         return view('enquiries.edit', compact('enquiry', 'salesUsers'));
@@ -77,6 +91,8 @@ class EnquiryController extends Controller
 
     public function update(EnquiryRequest $request, Enquiry $enquiry): RedirectResponse
     {
+        $this->authorizeStatusVisibility($enquiry);
+
         $data = $request->validated();
         $enquiry->update($data);
 
@@ -93,15 +109,30 @@ class EnquiryController extends Controller
             'city' => $data['city'] ?? null,
         ]));
 
+        if (! $enquiry->fresh()->isVisibleTo($request->user())) {
+            return redirect()->route('enquiries.index')->with('success', 'Enquiry updated successfully.');
+        }
+
         return redirect()->route('enquiries.show', $enquiry)->with('success', 'Enquiry updated successfully.');
     }
 
     public function destroy(Enquiry $enquiry): RedirectResponse
     {
         $this->authorizeAnyPermission('enquiries.delete');
+        $this->authorizeStatusVisibility($enquiry);
 
         $enquiry->delete();
 
         return redirect()->route('enquiries.index')->with('success', 'Enquiry deleted.');
+    }
+
+    /**
+     * Status-wise visibility (see Enquiry::visibleStatusesFor()): an
+     * enquiry in a status this user can't see is treated as off-limits on
+     * every page, not just hidden from the list.
+     */
+    private function authorizeStatusVisibility(Enquiry $enquiry): void
+    {
+        abort_unless($enquiry->isVisibleTo(auth()->user()), 403, 'You do not have access to enquiries with the "'.(Enquiry::STATUSES[$enquiry->status] ?? $enquiry->status).'" status.');
     }
 }

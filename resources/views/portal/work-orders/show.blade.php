@@ -518,7 +518,10 @@
                         @endif
 
                         <div class="mt-2 border-t border-gray-100 pt-2 dark:border-gray-800">
-                            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Discussion</p>
+                            <div class="mb-1 flex items-center justify-between gap-2">
+                                <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Discussion</p>
+                                <x-clear-chat-button :thread="$approval" />
+                            </div>
                             <div class="space-y-2">
                                 @forelse ($approval->comments as $comment)
                                     <x-comment-thread-item

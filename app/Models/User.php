@@ -82,6 +82,19 @@ class User extends Authenticatable
         return $this->hasOne(Employee::class);
     }
 
+    /**
+     * User-wise WFH, for a set number of days - see UserWfhGrant.
+     */
+    public function wfhGrants(): HasMany
+    {
+        return $this->hasMany(UserWfhGrant::class);
+    }
+
+    public function activeWfhGrant(): ?UserWfhGrant
+    {
+        return $this->wfhGrants()->active()->orderByDesc('end_date')->first();
+    }
+
     public function assignedClients(): HasMany
     {
         return $this->hasMany(Client::class, 'assigned_sales_user_id');

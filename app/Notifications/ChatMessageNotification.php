@@ -30,6 +30,8 @@ class ChatMessageNotification extends Notification
                 ? "{$this->sender->name} mentioned you: {$preview}"
                 : "{$this->sender->name}: {$preview}",
             'url' => route('chat.index', ['conversation' => $this->conversation->id]),
+            'conversation_id' => $this->conversation->id,
+            'message_id' => $this->message->id,
         ];
     }
 }

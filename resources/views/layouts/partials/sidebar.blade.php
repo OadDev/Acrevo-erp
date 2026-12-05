@@ -105,7 +105,7 @@
                 </x-nav-group>
             @endcan
 
-            @canany(['employees.view', 'attendance.view', 'payroll.view', 'executive_teams.view'])
+            @canany(['employees.view', 'attendance.view', 'worker_payroll.view', 'employee_payroll.view', 'executive_teams.view'])
                 <x-nav-group label="Human Resources">
                     @can('employees.view')
                         <x-nav-link :href="route('employees.index')" :active="request()->routeIs('employees.*')" icon="users">Workers</x-nav-link>
@@ -114,8 +114,10 @@
                     @can('attendance.view')
                         <x-nav-link :href="route('attendance.index')" :active="request()->routeIs('attendance.*')" icon="calendar-check">Attendance</x-nav-link>
                     @endcan
-                    @can('payroll.view')
+                    @can('worker_payroll.view')
                         <x-nav-link :href="route('payroll.index')" :active="request()->routeIs('payroll.index')" icon="wallet">WO Workers Payroll</x-nav-link>
+                    @endcan
+                    @can('employee_payroll.view')
                         <x-nav-link :href="route('payroll.employee-index')" :active="request()->routeIs('payroll.employee-index')" icon="wallet">Employee Payroll</x-nav-link>
                     @endcan
                     @can('executive_teams.view')
@@ -201,7 +203,7 @@
                 </x-nav-group>
             @endcan
 
-            @canany(['users.view', 'roles.view', 'activity_logs.view', 'audit_logs.view', 'tasks.manage', 'masters.manage', 'system_settings.manage', 'companies.manage', 'items.manage'])
+            @canany(['users.view', 'roles.view', 'activity_logs.view', 'audit_logs.view', 'tasks.manage', 'masters.manage', 'system_settings.manage', 'companies.manage', 'items.manage', 'chat_clear.history_view', 'wfh_users.manage'])
                 <x-nav-group label="Administration">
                     @can('users.view')
                         <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')" icon="user-cog">Users</x-nav-link>
@@ -226,6 +228,12 @@
                     @endcan
                     @can('audit_logs.view')
                         <x-nav-link :href="route('admin.login-activities.index')" :active="request()->routeIs('admin.login-activities.*')" icon="clock">Login Activity</x-nav-link>
+                    @endcan
+                    @can('wfh_users.manage')
+                        <x-nav-link :href="route('admin.wfh-users.index')" :active="request()->routeIs('admin.wfh-users.*')" icon="home">WFH - Individual Users</x-nav-link>
+                    @endcan
+                    @can('chat_clear.history_view')
+                        <x-nav-link :href="route('admin.chat-clears.index')" :active="request()->routeIs('admin.chat-clears.*')" icon="message-circle">Cleared Chats</x-nav-link>
                     @endcan
                     @can('system_settings.manage')
                         <x-nav-link :href="route('admin.settings.mail.edit')" :active="request()->routeIs('admin.settings.mail.*')" icon="mail">Mail Settings</x-nav-link>

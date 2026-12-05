@@ -34,7 +34,10 @@
                 <div><dt class="text-gray-400">Address</dt><dd class="text-gray-800 dark:text-gray-200">{{ $employee->address ?: '—' }}</dd></div>
                 <div><dt class="text-gray-400">Department</dt><dd class="text-gray-800 dark:text-gray-200">{{ $employee->department?->name ?? '—' }}</dd></div>
                 <div><dt class="text-gray-400">Employment Type</dt><dd class="text-gray-800 dark:text-gray-200">{{ Str::title(str_replace('_',' ',$employee->employment_type)) }}</dd></div>
-                <div><dt class="text-gray-400">Salary</dt><dd class="text-gray-800 dark:text-gray-200">₹{{ number_format($employee->salary_amount ?? 0, 2) }} / {{ $employee->salary_type }}</dd></div>
+                {{-- Salary follows the payroll section split: only someone who can view this person's payroll section (or edit their record) sees it. --}}
+                @if (auth()->user()->can('employees.edit') || $employee->payrollAllows(auth()->user(), 'view'))
+                    <div><dt class="text-gray-400">Salary</dt><dd class="text-gray-800 dark:text-gray-200">₹{{ number_format($employee->salary_amount ?? 0, 2) }} / {{ $employee->salary_type }}</dd></div>
+                @endif
                 <div><dt class="text-gray-400">Joining Date</dt><dd class="text-gray-800 dark:text-gray-200">{{ optional($employee->joining_date)->format('d M Y') ?? '—' }}</dd></div>
                 <div><dt class="text-gray-400">Qualification</dt><dd class="text-gray-800 dark:text-gray-200">{{ $employee->qualification ?: '—' }}</dd></div>
                 <div><dt class="text-gray-400">Experience</dt><dd class="whitespace-pre-line text-gray-800 dark:text-gray-200">{{ $employee->experience_summary ?: '—' }}</dd></div>

@@ -27,13 +27,17 @@
                                     <th class="px-4 py-2">From</th>
                                     <th class="px-4 py-2">To</th>
                                     <th class="px-4 py-2">Status</th>
+                                    <th class="px-4 py-2"></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                 @forelse ($allRequests as $iar)
                                     <tr>
                                         <td class="px-4 py-2 font-medium text-gray-800 dark:text-gray-200">{{ $iar->request_no }}</td>
-                                        <td class="px-4 py-2 text-gray-500">{{ $iar->title }}</td>
+                                        <td class="px-4 py-2 text-gray-500">
+                                            <a href="{{ route('internal-approval-requests.show', $iar) }}" class="text-indigo-600 hover:underline">{{ $iar->title }}</a>
+                                            @include('internal-approval-requests._attachment-count', ['iar' => $iar])
+                                        </td>
                                         <td class="px-4 py-2 text-gray-500">{{ $iar->requestedBy?->name ?? '—' }}</td>
                                         <td class="px-4 py-2 text-gray-500">{{ $iar->assignedTo?->name ?? '—' }}</td>
                                         <td class="px-4 py-2">
@@ -42,9 +46,12 @@
                                                 <p class="mt-1 text-xs text-gray-400">by {{ $iar->respondedBy?->name ?? '—' }}</p>
                                             @endif
                                         </td>
+                                        <td class="px-4 py-2">
+                                            @include('internal-approval-requests._row-actions', ['iar' => $iar])
+                                        </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">No internal approval requests yet.</td></tr>
+                                    <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">No internal approval requests yet.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -70,7 +77,8 @@
                                 @forelse ($forMyReview as $iar)
                                     <tr>
                                         <td class="px-4 py-2 font-medium text-gray-800 dark:text-gray-200">
-                                            {{ $iar->title }}
+                                            <a href="{{ route('internal-approval-requests.show', $iar) }}" class="text-indigo-600 hover:underline">{{ $iar->title }}</a>
+                                            @include('internal-approval-requests._attachment-count', ['iar' => $iar])
                                             @if ($iar->description)
                                                 <p class="mt-0.5 text-xs text-gray-400">{{ $iar->description }}</p>
                                             @endif
@@ -98,6 +106,7 @@
                                                     @endif
                                                 </form>
                                             @endif
+                                            @include('internal-approval-requests._row-actions', ['iar' => $iar])
                                         </td>
                                     </tr>
                                 @empty
@@ -124,7 +133,10 @@
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                             @forelse ($sentByMe as $iar)
                                 <tr>
-                                    <td class="px-4 py-2 font-medium text-gray-800 dark:text-gray-200">{{ $iar->title }}</td>
+                                    <td class="px-4 py-2 font-medium text-gray-800 dark:text-gray-200">
+                                        <a href="{{ route('internal-approval-requests.show', $iar) }}" class="text-indigo-600 hover:underline">{{ $iar->title }}</a>
+                                        @include('internal-approval-requests._attachment-count', ['iar' => $iar])
+                                    </td>
                                     <td class="px-4 py-2 text-gray-500">{{ $iar->assignedTo?->name ?? '—' }}</td>
                                     <td class="px-4 py-2">
                                         <x-badge :status="$iar->status" />
@@ -135,20 +147,16 @@
                                     <td class="px-4 py-2">
                                         <div class="flex flex-wrap items-center gap-2">
                                             @if ($iar->status === 'modification_requested')
-                                                <form method="POST" action="{{ route('internal-approval-requests.resubmit', $iar) }}" class="flex flex-wrap items-center gap-1">
-                                                    @csrf
-                                                    @method('PUT')
-                                                    <x-text-input name="title" value="{{ $iar->title }}" class="w-28 text-xs" required />
-                                                    <button class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500">Resubmit</button>
-                                                </form>
+                                                <a href="{{ route('internal-approval-requests.show', $iar) }}#resubmit" class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500">Edit &amp; Resubmit</a>
                                             @endif
-                                            @if (! in_array($iar->status, ['approved', 'rejected'], true))
+                                            @if (! $canRemove && ! in_array($iar->status, ['approved', 'rejected'], true))
                                                 <form method="POST" action="{{ route('internal-approval-requests.destroy', $iar) }}" onsubmit="return confirm('Withdraw this approval request?')">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button class="text-xs font-medium text-rose-600 hover:underline">Withdraw</button>
                                                 </form>
                                             @endif
+                                            @include('internal-approval-requests._row-actions', ['iar' => $iar])
                                         </div>
                                     </td>
                                 </tr>
@@ -164,7 +172,7 @@
         <x-card>
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Send Approval Request</h3>
             @if ($canCreate)
-                <form method="POST" action="{{ route('internal-approval-requests.store') }}" class="space-y-3">
+                <form method="POST" action="{{ route('internal-approval-requests.store') }}" enctype="multipart/form-data" class="space-y-3">
                     @csrf
                     <div>
                         <x-input-label for="assigned_to" value="Send To" />
@@ -179,7 +187,13 @@
                         <x-input-label for="title" value="Title" />
                         <x-text-input id="title" name="title" class="mt-1 w-full" required />
                     </div>
-                    <x-textarea-input name="description" rows="3" class="w-full" placeholder="Description (optional)"></x-textarea-input>
+                    <x-textarea-input name="description" rows="3" class="w-full" placeholder="Description (optional)">{{ old('description') }}</x-textarea-input>
+                    <div>
+                        <x-input-label for="iar_files" value="Attachments (optional)" />
+                        <input id="iar_files" type="file" name="files[]" multiple class="mt-1 block w-full text-xs">
+                        <p class="mt-1 text-[11px] text-gray-400">Up to {{ \App\Models\InternalApprovalRequest::MAX_ATTACHMENTS_PER_UPLOAD }} files, 20MB each - PDF, images, Word, Excel, PowerPoint, ZIP, DWG.</p>
+                        <x-input-error :messages="array_merge($errors->get('files'), $errors->get('files.*') ? collect($errors->get('files.*'))->flatten()->all() : [])" class="mt-1" />
+                    </div>
                     <x-primary-button class="w-full justify-center">Send Request</x-primary-button>
                 </form>
             @else

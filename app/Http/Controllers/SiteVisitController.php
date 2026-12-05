@@ -37,6 +37,13 @@ class SiteVisitController extends Controller
         $siteVisit = SiteVisit::create($request->validated() + ['created_by' => $request->user()->id]);
         $siteVisit->enquiry->update(['status' => 'site_visit_scheduled']);
 
+        // Status-wise enquiry visibility: if this user doesn't see Site
+        // Visit Scheduled enquiries, don't send them to a page they'd be
+        // refused.
+        if (! $siteVisit->enquiry->isVisibleTo($request->user())) {
+            return redirect()->route('site-visits.index')->with('success', 'Site visit scheduled.');
+        }
+
         return redirect()->route('enquiries.show', $siteVisit->enquiry)->with('success', 'Site visit scheduled.');
     }
 

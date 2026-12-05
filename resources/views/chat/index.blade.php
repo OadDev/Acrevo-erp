@@ -68,15 +68,16 @@
                                 <p class="text-xs text-indigo-500">Linked to {{ class_basename($activeConversation->subject_type) }}</p>
                             @endif
                         </div>
-                        @if ($activeConversation->type === 'group')
-                            <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2">
+                            @if ($activeConversation->type === 'group')
                                 <button type="button" @click="managing = !managing" class="text-xs font-medium text-indigo-600 hover:underline">Manage Members</button>
                                 <form method="POST" action="{{ route('conversations.leave', $activeConversation) }}" onsubmit="return confirm('Leave this group?')">
                                     @csrf
                                     <button class="text-xs font-medium text-rose-600 hover:underline">Leave Group</button>
                                 </form>
-                            </div>
-                        @endif
+                            @endif
+                            <x-clear-chat-button :thread="$activeConversation" />
+                        </div>
                     </div>
 
                     @if ($activeConversation->type === 'group')

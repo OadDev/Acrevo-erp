@@ -25,19 +25,29 @@ class PayrollController extends Controller
     }
 
     /**
+     * WO Workers Payroll and Employee Payroll are two independent sections
+     * with their own permissions (worker_payroll.* / employee_payroll.*:
+     * View, Create, Edit, Delete, Payment). Every action on an individual
+     * payroll row is checked against the section that row's person belongs
+     * to (Employee::payrollAllows()), so a role given only Worker Payroll
+     * can never read or touch an employee's salary - not via the page, the
+     * PDF, a hand-typed employee_id, or a payroll id in a URL.
+     *
      * WO Workers Payroll (attendance from a work order's Measurement Book)
      * and Employee Payroll (attendance from HR > Attendance, for
      * Sales/HR/Finance/Executive Team Leader/QC Officer) are the same page
      * and the same generate/pay/PDF mechanics underneath - only which
-     * employees they cover differs, via Employee::workOrderWorkers()/staff().
+     * employees they cover differs, via Employee::workerPayroll()/staff().
      */
     private function indexForScope(Request $request, string $scope): View
     {
+        abort_unless($request->user()->can("{$scope}_payroll.view"), 403);
+
         $month = (int) $request->get('month', now()->month);
         $year = (int) $request->get('year', now()->year);
 
         $employees = Employee::where('status', 'active')
-            ->when($scope === 'worker', fn ($q) => $q->workOrderWorkers(), fn ($q) => $q->staff())
+            ->when($scope === 'worker', fn ($q) => $q->workerPayroll(), fn ($q) => $q->staff())
             ->orderBy('name')
             ->get();
 
@@ -47,7 +57,7 @@ class PayrollController extends Controller
         // Payroll/Attendance records reference a withTrashed() employee.
         $payrolls = Payroll::with(['employee', 'payments'])
             ->where('month', $month)->where('year', $year)
-            ->whereHas('employee', fn ($q) => $scope === 'worker' ? $q->workOrderWorkers() : $q->staff())
+            ->whereHas('employee', fn ($q) => $scope === 'worker' ? $q->workerPayroll() : $q->staff())
             ->get();
 
         $attendanceByEmployee = Attendance::whereMonth('date', $month)
@@ -81,7 +91,7 @@ class PayrollController extends Controller
         $reportEmployeeId = $request->get('employee_id') ?: null;
 
         $attendances = Attendance::query()
-            ->whereIn('employee_id', Employee::workOrderWorkers()->pluck('id'))
+            ->whereIn('employee_id', Employee::workerPayroll()->pluck('id'))
             ->whereDate('date', '>=', $reportFrom)
             ->whereDate('date', '<=', $reportTo)
             ->when($reportWorkOrderId, fn ($q, $v) => $q->where('work_order_id', $v))
@@ -128,6 +138,9 @@ class PayrollController extends Controller
 
     public function reportPdf(Request $request)
     {
+        // The WO Workers report - worker salaries only.
+        abort_unless($request->user()->can('worker_payroll.view'), 403);
+
         $report = $this->workerReport($request, (int) $request->get('month', now()->month), (int) $request->get('year', now()->year));
 
         $singleWorker = $report['reportEmployeeId'] ? $report['reportByWorker']->first() : null;
@@ -145,16 +158,23 @@ class PayrollController extends Controller
     /**
      * Whether $employeeId already has a Payroll row for $month/$year - the
      * difference between store()/generateFromAttendance() correcting an
-     * existing entry (payroll.edit) versus creating a brand new one
-     * (payroll.create), since both actions share the same updateOrCreate()
-     * call and therefore the same form/route.
+     * existing entry (Edit) versus creating a brand new one (Create), since
+     * both actions share the same updateOrCreate() call and therefore the
+     * same form/route - checked against that person's payroll section
+     * (Worker or Employee).
      */
     private function requireCreateOrEditPermission(Request $request, int $employeeId, int $month, int $year): void
     {
         $exists = Payroll::where('employee_id', $employeeId)->where('month', $month)->where('year', $year)->exists();
-        $permission = $exists ? 'payroll.edit' : 'payroll.create';
+        $action = $exists ? 'edit' : 'create';
+        $employee = Employee::withTrashed()->findOrFail($employeeId);
 
-        abort_unless($request->user()->can($permission), 403, 'You do not have permission to '.($exists ? 'edit' : 'create').' payroll entries.');
+        abort_unless($employee->payrollAllows($request->user(), $action), 403, "You do not have permission to {$action} payroll entries for this person.");
+    }
+
+    private function authorizePayroll(Request $request, Payroll $payroll, string $action): void
+    {
+        abort_unless($payroll->employee && $payroll->employee->payrollAllows($request->user(), $action), 403);
     }
 
     public function store(Request $request): RedirectResponse
@@ -212,7 +232,7 @@ class PayrollController extends Controller
 
     public function recordPayment(Request $request, Payroll $payroll): RedirectResponse
     {
-        $this->authorizeAnyPermission('payroll.process_payment');
+        $this->authorizePayroll($request, $payroll, 'payment');
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:'.max($payroll->remaining(), 0.01)],
@@ -238,9 +258,9 @@ class PayrollController extends Controller
         return back()->with('success', $status === 'paid' ? 'Payroll fully paid.' : 'Payment recorded — remaining balance held.');
     }
 
-    public function destroyPayment(Payroll $payroll, PayrollPayment $payment): RedirectResponse
+    public function destroyPayment(Request $request, Payroll $payroll, PayrollPayment $payment): RedirectResponse
     {
-        $this->authorizeAnyPermission('payroll.process_payment');
+        $this->authorizePayroll($request, $payroll, 'payment');
 
         abort_unless($payment->payroll_id === $payroll->id, 404);
 
@@ -319,17 +339,19 @@ class PayrollController extends Controller
         return back()->with('success', 'Payroll generated from attendance.');
     }
 
-    public function destroy(Payroll $payroll): RedirectResponse
+    public function destroy(Request $request, Payroll $payroll): RedirectResponse
     {
-        $this->authorizeAnyPermission('payroll.delete');
+        $this->authorizePayroll($request, $payroll, 'delete');
 
         $payroll->delete();
 
         return back()->with('success', 'Payroll record removed.');
     }
 
-    public function pdf(Payroll $payroll)
+    public function pdf(Request $request, Payroll $payroll)
     {
+        $this->authorizePayroll($request, $payroll, 'view');
+
         $payroll->load('employee', 'payments');
 
         $pdf = Pdf::loadView('payroll.pdf', compact('payroll'));
