@@ -26,6 +26,7 @@ class RolePermissionSeeder extends Seeder
             'notifications.manage',
             'global_search.use',
             'system_settings.manage',
+            'wfh_users.manage',
         ],
         'sales' => [
             'enquiries.view', 'enquiries.create', 'enquiries.edit',
@@ -223,7 +224,21 @@ class RolePermissionSeeder extends Seeder
         ],
         'chat' => [
             'chat.access',
-            'conversations.clear',
+        ],
+        // Clear Chat, one tickbox per chat module so Admin can let e.g. a
+        // Site Coordinator tidy up a Work Order Discussion without also
+        // being able to wipe Ticket or Client threads. Clearing only hides
+        // messages (see App\Services\ChatClearService) - the history and
+        // attachments are kept for Admin audit/restore, which is what the
+        // last two permissions gate. Admin-only by default.
+        'chat_clear' => [
+            'chat_clear.direct_chat', 'chat_clear.group_chat',
+            'chat_clear.work_order_discussion', 'chat_clear.client_discussion',
+            'chat_clear.enquiry_discussion', 'chat_clear.quotation_discussion',
+            'chat_clear.site_discussion', 'chat_clear.task_discussion',
+            'chat_clear.employee_discussion', 'chat_clear.ticket_discussion',
+            'chat_clear.approval_request_discussion',
+            'chat_clear.history_view', 'chat_clear.restore',
         ],
         'work_schedules' => [
             'work_schedules.view_overall', 'work_schedules.view_site', 'work_schedules.view_details',
@@ -620,6 +635,7 @@ class RolePermissionSeeder extends Seeder
             'subcontractors' => '*',
             'subcontractor_portal' => '*',
             'chat' => '*',
+            'chat_clear' => '*',
             'work_schedules' => '*',
         ],
     ];

@@ -53,6 +53,32 @@
         </form>
     </x-card>
 
+    @can('wfh_users.manage')
+        @php
+            $wfhSource = \App\Support\WfhAutoLogout::source($user);
+            $activeWfh = $user->activeWfhGrant();
+        @endphp
+        <x-card class="mt-6 max-w-xl">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200">Work From Home</h3>
+                    <p class="mt-1 text-xs text-gray-500">
+                        @if ($activeWfh)
+                            WFH enabled for this user until {{ $activeWfh->end_date->format('d M Y') }}.
+                        @elseif ($wfhSource === 'employee')
+                            Marked WFH on their Employee record.
+                        @elseif ($wfhSource === 'role')
+                            WFH is on for their whole role.
+                        @else
+                            Not on WFH. Enable it for just this user for a set number of days.
+                        @endif
+                    </p>
+                </div>
+                <x-link-button :href="route('admin.wfh-users.index', ['user_id' => $user->id])" variant="secondary">Manage WFH</x-link-button>
+            </div>
+        </x-card>
+    @endcan
+
     @can('permissions.manage')
         <x-card class="mt-6 max-w-4xl">
             <h3 class="mb-1 text-sm font-semibold text-gray-700 dark:text-gray-200">Individual Permissions</h3>

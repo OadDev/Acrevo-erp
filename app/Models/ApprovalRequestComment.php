@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Clearable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
@@ -11,7 +12,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class ApprovalRequestComment extends Model implements HasMedia
 {
-    use InteractsWithMedia, LogsActivity;
+    use Clearable, InteractsWithMedia, LogsActivity;
 
     protected $fillable = ['approval_request_id', 'user_id', 'comment', 'edited_at'];
 

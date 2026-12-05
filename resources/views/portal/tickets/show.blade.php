@@ -35,7 +35,10 @@
             </x-card>
 
             <x-card>
-                <h3 class="mb-4 text-sm font-semibold text-gray-500">Comments</h3>
+                <div class="mb-4 flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-semibold text-gray-500">Comments</h3>
+                    <x-clear-chat-button :thread="$ticket" />
+                </div>
                 <form method="POST" action="{{ route('portal.tickets.comments.store', $ticket) }}" enctype="multipart/form-data" class="mb-4 space-y-2">
                     @csrf
                     <div class="flex gap-2">

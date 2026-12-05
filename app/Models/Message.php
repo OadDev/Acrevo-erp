@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Clearable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class Message extends Model implements HasMedia
 {
-    use InteractsWithMedia;
+    use Clearable, InteractsWithMedia;
 
     protected $fillable = ['conversation_id', 'user_id', 'body'];
 

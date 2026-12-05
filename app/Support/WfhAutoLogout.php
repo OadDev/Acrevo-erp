@@ -6,8 +6,10 @@ use App\Models\Setting;
 use App\Models\User;
 
 /**
- * Admin-configurable idle auto-logout for WFH employees (Employee::is_wfh),
- * extendable to any other role from Settings. Shared between the
+ * Admin-configurable idle auto-logout for WFH users: an individual user
+ * granted WFH for a set number of days (UserWfhGrant), an employee marked
+ * WFH on their record (Employee::is_wfh), or anyone in a role ticked on
+ * the Settings page. Shared between the
  * enforcing middleware and the layout, so both agree on exactly who it
  * applies to and what the configured idle period is.
  */
@@ -21,11 +23,30 @@ class WfhAutoLogout
             return false;
         }
 
-        if ($user->employee?->is_wfh) {
-            return true;
+        return self::source($user) !== null;
+    }
+
+    /**
+     * Why WFH applies to this user right now, or null if it doesn't:
+     * 'user' (an individual, time-limited WFH grant for just this person),
+     * 'employee' (marked WFH on their Employee record), or 'role' (their
+     * whole role was ticked on the WFH settings page).
+     */
+    public static function source(?User $user): ?string
+    {
+        if (! $user) {
+            return null;
         }
 
-        return $user->hasAnyRole(self::extraRoles());
+        if ($user->wfhGrants()->active()->exists()) {
+            return 'user';
+        }
+
+        if ($user->employee?->is_wfh) {
+            return 'employee';
+        }
+
+        return $user->hasAnyRole(self::extraRoles()) ? 'role' : null;
     }
 
     public static function idleMinutes(): int
