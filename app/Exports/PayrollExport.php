@@ -9,13 +9,20 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 
 class PayrollExport implements FromCollection, WithHeadings
 {
-    public function __construct(private int $month, private int $year) {}
+    /**
+     * @param  array<int, string>  $sections  'worker' and/or 'employee' - which
+     *                                       payroll sections to include.
+     */
+    public function __construct(private int $month, private int $year, private array $sections = ['worker', 'employee']) {}
 
     public function collection(): Collection
     {
         return Payroll::with('employee')
             ->where('month', $this->month)->where('year', $this->year)
             ->get()
+            ->filter(fn (Payroll $payroll) => $payroll->employee
+                && array_intersect($payroll->employee->payrollSections(), $this->sections) !== [])
+            ->values()
             ->map(fn (Payroll $payroll) => [
                 $payroll->employee->employee_code,
                 $payroll->employee->name,

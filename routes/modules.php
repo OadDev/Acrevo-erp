@@ -591,22 +591,28 @@ Route::middleware('permission:attendance.view')->group(function () {
     Route::post('attendance', [AttendanceController::class, 'store'])->name('attendance.store');
     Route::get('attendance/pdf', [AttendanceController::class, 'pdf'])->name('attendance.pdf');
 });
-// Payroll View is read-only - Create/Edit (store() and
-// generate-from-attendance() tell which of the two applies by whether a
-// payroll row already exists for that employee/month/year), Delete, and
-// Payment/Process Payment are separate, independently grantable
-// permissions, checked inside PayrollController itself since which one
-// applies to store()/generate-from-attendance() depends on existing data.
-Route::middleware('permission:payroll.view')->group(function () {
+// Payroll is two independent sections - WO Workers Payroll and Employee
+// Payroll - each with its own View/Create/Edit/Delete/Payment permissions
+// (worker_payroll.* / employee_payroll.*). Each listing page needs its own
+// section's View; every per-row action below is additionally checked in
+// PayrollController against the section the row's person belongs to, so
+// Worker Payroll access never reaches an employee's salary. Create vs Edit
+// on store()/generate-from-attendance() depends on whether a row already
+// exists, so that's decided in the controller too.
+Route::middleware('permission:worker_payroll.view')->group(function () {
     Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
+    // Registered before payroll/{payroll}/pdf below - otherwise "report"
+    // would bind as the {payroll} route parameter and 404.
+    Route::get('payroll/report/pdf', [PayrollController::class, 'reportPdf'])->name('payroll.report.pdf');
+});
+Route::middleware('permission:employee_payroll.view')->group(function () {
     Route::get('payroll/employees', [PayrollController::class, 'employeeIndex'])->name('payroll.employee-index');
+});
+Route::middleware('permission:worker_payroll.view|employee_payroll.view')->group(function () {
     Route::post('payroll', [PayrollController::class, 'store'])->name('payroll.store');
     Route::post('payroll/generate-from-attendance', [PayrollController::class, 'generateFromAttendance'])->name('payroll.generate-from-attendance');
     Route::post('payroll/{payroll}/record-payment', [PayrollController::class, 'recordPayment'])->name('payroll.record-payment');
     Route::delete('payroll/{payroll}/payments/{payment}', [PayrollController::class, 'destroyPayment'])->name('payroll.payments.destroy');
-    // Registered before payroll/{payroll}/pdf below - otherwise "report"
-    // would bind as the {payroll} route parameter and 404.
-    Route::get('payroll/report/pdf', [PayrollController::class, 'reportPdf'])->name('payroll.report.pdf');
     Route::get('payroll/{payroll}/pdf', [PayrollController::class, 'pdf'])->name('payroll.pdf');
     Route::delete('payroll/{payroll}', [PayrollController::class, 'destroy'])->name('payroll.destroy');
 });

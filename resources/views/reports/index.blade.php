@@ -34,6 +34,7 @@
             </x-link-button>
         </x-card>
 
+        @canany(['worker_payroll.view', 'employee_payroll.view'])
         <x-card>
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Payroll Export</h3>
             <form action="{{ route('reports.payroll.export') }}" method="GET" class="flex items-end gap-2">

@@ -125,13 +125,14 @@ class CustomRoleAttendancePayrollLeaveTest extends TestCase
 
     public function test_payroll_view_alone_cannot_create_edit_delete_or_process_payments(): void
     {
-        $viewOnly = $this->userWithOnly(['payroll.view'], 'Payroll Viewer');
+        $viewOnly = $this->userWithOnly(['worker_payroll.view'], 'Payroll Viewer');
         $employee = Employee::create([
             'employee_code' => 'EMP-'.uniqid(), 'name' => 'Paid Person', 'status' => 'active',
             'department_id' => Department::first()->id, 'employment_type' => 'permanent',
         ]);
 
-        $this->actingAs($viewOnly)->get('/payroll/employees')->assertOk();
+        // An employee record with no login is a WO worker - Worker Payroll.
+        $this->actingAs($viewOnly)->get('/payroll')->assertOk();
 
         $this->actingAs($viewOnly)->post('/payroll', [
             'employee_id' => $employee->id, 'month' => now()->month, 'year' => now()->year, 'basic_salary' => 10000,
@@ -147,14 +148,14 @@ class CustomRoleAttendancePayrollLeaveTest extends TestCase
 
         $this->actingAs($viewOnly)->delete("/payroll/{$payroll->id}")->assertForbidden();
 
-        // Editing an existing payroll entry needs payroll.edit specifically,
-        // not payroll.create.
-        $createOnly = $this->userWithOnly(['payroll.view', 'payroll.create'], 'Payroll Creator');
+        // Editing an existing payroll entry needs worker_payroll.edit
+        // specifically, not worker_payroll.create.
+        $createOnly = $this->userWithOnly(['worker_payroll.view', 'worker_payroll.create'], 'Payroll Creator');
         $this->actingAs($createOnly)->post('/payroll', [
             'employee_id' => $employee->id, 'month' => now()->month, 'year' => now()->year, 'basic_salary' => 12000,
         ])->assertForbidden();
 
-        $editor = $this->userWithOnly(['payroll.view', 'payroll.edit'], 'Payroll Editor');
+        $editor = $this->userWithOnly(['worker_payroll.view', 'worker_payroll.edit'], 'Payroll Editor');
         $this->actingAs($editor)->post('/payroll', [
             'employee_id' => $employee->id, 'month' => now()->month, 'year' => now()->year, 'basic_salary' => 12000,
         ])->assertRedirect();
@@ -163,7 +164,7 @@ class CustomRoleAttendancePayrollLeaveTest extends TestCase
 
     public function test_payroll_create_permission_covers_a_brand_new_period_but_not_editing_an_existing_one(): void
     {
-        $createOnly = $this->userWithOnly(['payroll.view', 'payroll.create'], 'Payroll Creator Two');
+        $createOnly = $this->userWithOnly(['worker_payroll.view', 'worker_payroll.create'], 'Payroll Creator Two');
         $employee = Employee::create([
             'employee_code' => 'EMP-'.uniqid(), 'name' => 'New Payee', 'status' => 'active',
             'department_id' => Department::first()->id, 'employment_type' => 'permanent',

@@ -38,7 +38,15 @@ class ReportController extends Controller
         $month = (int) $request->get('month', now()->month);
         $year = (int) $request->get('year', now()->year);
 
-        return Excel::download(new PayrollExport($month, $year), "payroll-{$year}-{$month}.xlsx");
+        // Only the payroll section(s) this user may see - Worker Payroll
+        // access alone must never export employee salaries.
+        $sections = array_values(array_filter([
+            $request->user()->can('worker_payroll.view') ? 'worker' : null,
+            $request->user()->can('employee_payroll.view') ? 'employee' : null,
+        ]));
+        abort_if($sections === [], 403, 'You do not have access to any payroll section.');
+
+        return Excel::download(new PayrollExport($month, $year, $sections), "payroll-{$year}-{$month}.xlsx");
     }
 
     public function exportTickets(): BinaryFileResponse

@@ -40,7 +40,11 @@ class RolePermissionSeeder extends Seeder
         'hr' => [
             'employees.view', 'employees.create', 'employees.edit', 'employees.delete',
             'attendance.view', 'attendance.manage',
-            'payroll.view', 'payroll.create', 'payroll.edit', 'payroll.process_payment',
+            // Employee Payroll and WO Workers Payroll are separate sections
+            // with separate permissions, so e.g. a custom role can manage
+            // worker wages without ever seeing employee salaries.
+            'employee_payroll.view', 'employee_payroll.create', 'employee_payroll.edit', 'employee_payroll.payment',
+            'worker_payroll.view', 'worker_payroll.create', 'worker_payroll.edit', 'worker_payroll.payment',
             'benefits.manage',
             'executive_teams.view', 'executive_teams.manage',
             'worker_assignment.manage',
@@ -50,7 +54,7 @@ class RolePermissionSeeder extends Seeder
         // record stays Admin-only by default (same as it always was)
         // while still being a real, independently grantable permission.
         'payroll_admin' => [
-            'payroll.delete',
+            'employee_payroll.delete', 'worker_payroll.delete',
         ],
         // Same reasoning as payroll_admin above: enquiries.delete used to be
         // hardcoded to Admin-only regardless of what permission a role
@@ -450,7 +454,7 @@ class RolePermissionSeeder extends Seeder
         ],
         'Finance' => [
             'finance' => '*',
-            'hr' => ['payroll.view'],
+            'hr' => ['employee_payroll.view', 'worker_payroll.view'],
             'reports' => '*',
             'management' => ['client_records.view'],
             'sales' => ['work_orders.view', 'work_orders.overview_view', 'work_orders.summary_view'],
