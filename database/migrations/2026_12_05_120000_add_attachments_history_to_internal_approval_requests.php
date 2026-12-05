@@ -17,13 +17,25 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('internal_approval_requests', function (Blueprint $table) {
-            $table->unsignedSmallInteger('submission_round')->default(1)->after('status');
-        });
+        if (! Schema::hasColumn('internal_approval_requests', 'submission_round')) {
+            Schema::table('internal_approval_requests', function (Blueprint $table) {
+                $table->unsignedSmallInteger('submission_round')->default(1)->after('status');
+            });
+        }
 
-        Schema::create('internal_approval_request_histories', function (Blueprint $table) {
+        // MySQL can't roll back table changes, so a run that failed after
+        // creating this table (before the backfill below) leaves it behind
+        // empty. Start it afresh so the migration can simply be re-run.
+        Schema::dropIfExists('internal_approval_request_histories');
+
+        // Foreign key names are unique across a whole MySQL database, and the
+        // demo connection keeps its "demo_" tables in the same database as the
+        // live ones - so the name carries the connection's table prefix.
+        $foreignKeyName = Schema::getConnection()->getTablePrefix().'iar_histories_request_fk';
+
+        Schema::create('internal_approval_request_histories', function (Blueprint $table) use ($foreignKeyName) {
             $table->id();
-            $table->foreignUuid('internal_approval_request_id')->constrained('internal_approval_requests', 'id', 'iar_histories_request_fk')->cascadeOnDelete();
+            $table->foreignUuid('internal_approval_request_id')->constrained('internal_approval_requests', 'id', $foreignKeyName)->cascadeOnDelete();
             $table->unsignedSmallInteger('round')->default(1);
             $table->string('action', 40);
             $table->string('status', 40)->nullable();
