@@ -37,7 +37,7 @@ class DashboardController extends Controller
             $widgets['sales'] = [
                 'label' => 'Sales & Marketing',
                 'cards' => [
-                    ['label' => 'New Enquiries', 'value' => Enquiry::where('status', 'new')->count(), 'icon' => 'inbox'],
+                    ['label' => 'New Enquiries', 'value' => Enquiry::visibleTo($user)->where('status', 'new')->count(), 'icon' => 'inbox'],
                     ['label' => 'Quotations Pending', 'value' => Quotation::where('status', 'sent')->count(), 'icon' => 'file-text'],
                     ['label' => 'Ongoing Projects', 'value' => WorkOrder::whereNotIn('status', ['completed', 'cancelled'])->count(), 'icon' => 'clipboard'],
                     ['label' => 'QC Pending', 'value' => WorkOrder::where('status', 'qc_pending')->count(), 'icon' => 'shield-check'],

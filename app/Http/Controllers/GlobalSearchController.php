@@ -25,6 +25,7 @@ class GlobalSearchController extends Controller
             if ($user->can('enquiries.view')) {
                 $results = $results->merge(
                     Enquiry::query()
+                        ->visibleTo($user)
                         ->where(fn ($q) => $q->where('contact_name', 'like', "%{$query}%")
                             ->orWhere('enquiry_no', 'like', "%{$query}%")
                             ->orWhere('contact_phone', 'like', "%{$query}%"))

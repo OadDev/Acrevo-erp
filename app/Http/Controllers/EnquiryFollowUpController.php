@@ -10,6 +10,8 @@ class EnquiryFollowUpController extends Controller
 {
     public function store(Request $request, Enquiry $enquiry): RedirectResponse
     {
+        abort_unless($enquiry->isVisibleTo($request->user()), 403);
+
         $data = $request->validate([
             'note' => ['required', 'string'],
             'next_follow_up_date' => ['nullable', 'date'],
@@ -26,6 +28,13 @@ class EnquiryFollowUpController extends Controller
 
         if ($enquiry->status === 'new') {
             $enquiry->update(['status' => 'contacted']);
+        }
+
+        // Logging the first follow-up moves a New enquiry to Contacted - if
+        // this user can't see Contacted enquiries (e.g. Marketing: New
+        // only), it has now moved on to the next team.
+        if (! $enquiry->isVisibleTo($request->user())) {
+            return redirect()->route('enquiries.index')->with('success', "Follow-up logged. {$enquiry->enquiry_no} is now Contacted and has moved to the next team.");
         }
 
         return back()->with('success', 'Follow-up logged.');

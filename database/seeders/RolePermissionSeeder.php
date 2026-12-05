@@ -213,6 +213,15 @@ class RolePermissionSeeder extends Seeder
         'client_portal' => [
             'client_portal.access',
         ],
+        // Status-wise Enquiry visibility - one tickbox per status, so Admin
+        // can e.g. limit Marketing to New, Sales to Contacted/Site Visit
+        // Scheduled/Quoted, and a Project Manager to Converted. Granted
+        // below to every role that can see Enquiries at all, so the
+        // default is unchanged (every status) until Admin narrows it.
+        'enquiry_status' => [
+            'enquiry_status.new', 'enquiry_status.contacted', 'enquiry_status.site_visit_scheduled',
+            'enquiry_status.quoted', 'enquiry_status.converted', 'enquiry_status.lost',
+        ],
         'tasks' => [
             'tasks.view', 'tasks.create', 'tasks.manage',
         ],
@@ -693,6 +702,7 @@ class RolePermissionSeeder extends Seeder
             // revoke per role/user without touching enquiries.view itself.
             if ($names->contains('enquiries.view')) {
                 $names = $names->merge(['clients.view', 'clients.create']);
+                $names = $names->merge($this->permissionGroups['enquiry_status']);
             }
 
             $role->syncPermissions($names->unique()->values());
