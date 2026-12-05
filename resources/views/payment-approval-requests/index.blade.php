@@ -46,6 +46,22 @@
                                     <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                                 @endforeach
                             </x-select-input>
+                            <div>
+                                <label class="text-[11px] text-gray-400">From</label>
+                                <x-text-input type="date" name="from" value="{{ request('from') }}" class="w-full text-sm" onchange="this.form.submit()" />
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-gray-400">To</label>
+                                <x-text-input type="date" name="to" value="{{ request('to') }}" class="w-full text-sm" onchange="this.form.submit()" />
+                            </div>
+                            <div class="col-span-2 flex items-end justify-end gap-2">
+                                @if (request()->hasAny(['site_id', 'work_order_id', 'category', 'status', 'from', 'to']))
+                                    <x-link-button :href="route('payment-approval-requests.index')" variant="secondary">Clear Filters</x-link-button>
+                                @endif
+                                <x-link-button :href="route('payment-approval-requests.export-pdf', request()->only(['site_id', 'work_order_id', 'category', 'status', 'from', 'to']))">
+                                    <x-icon name="download" class="h-4 w-4" /> Export PDF
+                                </x-link-button>
+                            </div>
                         </form>
                         <div class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-100 text-sm dark:divide-gray-800">
@@ -83,6 +99,7 @@
                                                 @if ($par->response_note)
                                                     <p class="mt-1 text-xs text-gray-400">{{ $par->response_note }}</p>
                                                 @endif
+                                                @include('payment-approval-requests._payment-details', ['par' => $par])
                                             </td>
                                             <td class="px-4 py-2">
                                                 @if ($par->isAwaitingReview() && ($canApprove || $canReject || $canClarify))
@@ -100,9 +117,13 @@
                                                         @endif
                                                     </form>
                                                 @elseif ($par->status === 'approved' && $canMarkPaid)
-                                                    <form method="POST" action="{{ route('payment-approval-requests.mark-paid', $par) }}">
+                                                    @include('payment-approval-requests._mark-paid-modal', ['par' => $par])
+                                                @endif
+                                                @if ($canRemove)
+                                                    <form method="POST" action="{{ route('payment-approval-requests.destroy', $par) }}" class="mt-1" onsubmit="return confirm('Remove payment request {{ $par->request_no }}? Use this only for requests created by mistake.')">
                                                         @csrf
-                                                        <button class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500">Mark as Paid</button>
+                                                        @method('DELETE')
+                                                        <button class="text-xs font-medium text-rose-600 hover:underline">Remove</button>
                                                     </form>
                                                 @endif
                                             </td>
@@ -141,6 +162,7 @@
                                             @if ($par->response_note)
                                                 <p class="mt-1 text-xs text-gray-400">{{ $par->response_note }}</p>
                                             @endif
+                                            @include('payment-approval-requests._payment-details', ['par' => $par])
                                         </td>
                                         <td class="px-4 py-2">
                                             <div class="flex flex-wrap items-center gap-2">

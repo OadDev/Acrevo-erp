@@ -177,7 +177,9 @@ class PaymentApprovalRequestTest extends TestCase
             'amount' => 2000, 'purpose' => 'Travel reimbursement', 'requested_by' => $sales->id,
             'status' => 'approved', 'responded_by' => $admin->id, 'responded_at' => now(),
         ]);
-        $this->actingAs($finance)->post("/payment-approval-requests/{$approved->id}/mark-paid")->assertRedirect();
+        $this->actingAs($finance)->post("/payment-approval-requests/{$approved->id}/mark-paid", [
+            'payment_mode' => 'upi', 'transaction_ref' => 'UTR123456', 'payment_date' => now()->toDateString(),
+        ])->assertRedirect();
 
         $fresh = $approved->fresh();
         $this->assertSame('paid', $fresh->status);

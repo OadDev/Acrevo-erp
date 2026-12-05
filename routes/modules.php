@@ -995,6 +995,7 @@ Route::middleware('permission:internal_approval_requests.remove|internal_approva
 // that alone needs to reach it.
 Route::middleware('permission:payment_approval_requests.view|payment_approval_requests.create|payment_approval_requests.approve|payment_approval_requests.reject|payment_approval_requests.request_clarification')->group(function () {
     Route::get('payment-approval-requests', [PaymentApprovalRequestController::class, 'index'])->name('payment-approval-requests.index');
+    Route::get('payment-approval-requests/export/pdf', [PaymentApprovalRequestController::class, 'exportPdf'])->name('payment-approval-requests.export-pdf');
 });
 Route::middleware('permission:payment_approval_requests.create')->group(function () {
     Route::post('payment-approval-requests', [PaymentApprovalRequestController::class, 'store'])->name('payment-approval-requests.store');

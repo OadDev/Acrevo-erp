@@ -31,9 +31,31 @@ class PaymentApprovalRequest extends Model implements HasMedia
 
     public const STATUSES = ['pending', 'approved', 'rejected', 'clarification_requested', 'paid'];
 
+    public const STATUS_LABELS = [
+        'pending' => 'Pending',
+        'approved' => 'Approved',
+        'rejected' => 'Rejected',
+        'clarification_requested' => 'Clarification Requested',
+        'paid' => 'Paid',
+    ];
+
+    /** Payment modes offered on Mark as Paid. Cash is the one mode with no transaction reference. */
+    public const PAYMENT_MODES = [
+        'upi' => 'UPI',
+        'bank_transfer' => 'Bank Transfer',
+        'neft' => 'NEFT',
+        'rtgs' => 'RTGS',
+        'imps' => 'IMPS',
+        'cheque' => 'Cheque',
+        'cash' => 'Cash',
+        'card' => 'Card',
+        'other' => 'Other',
+    ];
+
     protected $fillable = [
         'request_no', 'site_id', 'work_order_id', 'amount', 'purpose', 'category', 'beneficiary', 'remarks',
         'requested_by', 'status', 'response_note', 'responded_by', 'responded_at', 'paid_by', 'paid_at',
+        'transaction_ref', 'payment_date', 'payment_mode', 'bank_reference', 'payment_remarks',
     ];
 
     protected function casts(): array
@@ -42,6 +64,7 @@ class PaymentApprovalRequest extends Model implements HasMedia
             'amount' => 'decimal:2',
             'responded_at' => 'datetime',
             'paid_at' => 'datetime',
+            'payment_date' => 'date',
         ];
     }
 
@@ -53,6 +76,17 @@ class PaymentApprovalRequest extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('bills');
+        $this->addMediaCollection('payment_proof');
+    }
+
+    public function paymentModeLabel(): ?string
+    {
+        return $this->payment_mode ? (self::PAYMENT_MODES[$this->payment_mode] ?? $this->payment_mode) : null;
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? ucfirst((string) $this->status);
     }
 
     public function site(): BelongsTo
