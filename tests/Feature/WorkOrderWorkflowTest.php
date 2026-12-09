@@ -756,14 +756,19 @@ class WorkOrderWorkflowTest extends TestCase
             'executive_team_id' => $team->id,
             'date' => now()->toDateString(),
             'title' => 'Plastering - Ground floor',
-            'items' => "Mix cement\nApply first coat",
+            'items' => [
+                ['description' => 'Mix cement', 'upload_required' => '1'],
+                ['description' => 'Apply first coat'],
+            ],
         ])->assertRedirect();
 
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
             'executive_team_id' => $team->id,
             'date' => now()->toDateString(),
             'title' => 'Painting - First floor',
-            'items' => "Prime the wall",
+            'items' => [
+                ['description' => 'Prime the wall', 'upload_required' => '1'],
+            ],
         ])->assertRedirect();
 
         $this->assertSame(2, $workOrder->fresh()->dailyChecklists()->count());
@@ -772,6 +777,11 @@ class WorkOrderWorkflowTest extends TestCase
         $plastering = \App\Models\DailyChecklist::where('title', 'Plastering - Ground floor')->firstOrFail();
         $this->assertCount(2, $plastering->checklistItems);
         $this->assertTrue($plastering->checklistItems->every(fn ($item) => ! $item->is_done));
+
+        // The checkbox is omitted entirely when left unchecked - that item
+        // should come out Optional, not Compulsory by some other default.
+        $this->assertTrue($plastering->checklistItems->firstWhere('description', 'Mix cement')->upload_required);
+        $this->assertFalse($plastering->checklistItems->firstWhere('description', 'Apply first coat')->upload_required);
     }
 
     public function test_marking_a_checklist_item_done_requires_a_proof_upload(): void
@@ -810,6 +820,99 @@ class WorkOrderWorkflowTest extends TestCase
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklist-items/{$item->id}/done", [
             'proof' => \Illuminate\Http\UploadedFile::fake()->image('again.jpg'),
         ])->assertStatus(422);
+    }
+
+    /**
+     * Sir asked for file upload to only be mandatory on checklist items
+     * deliberately marked Compulsory Upload, not on every item regardless.
+     */
+    public function test_a_checklist_item_marked_optional_upload_can_be_marked_done_without_a_file(): void
+    {
+        $admin = $this->admin();
+        $client = Client::create(['name' => 'C', 'email' => 'c@example.com', 'phone' => '1', 'is_active' => true, 'created_by' => $admin->id]);
+        $enquiry = Enquiry::create(['client_id' => $client->id, 'service_type' => 'S', 'contact_name' => 'C', 'contact_phone' => '1', 'status' => 'new', 'source' => 'website', 'created_by' => $admin->id]);
+        $workOrder = WorkOrder::create([
+            'client_id' => $client->id, 'title' => 'WO', 'priority' => 'medium',
+            'enquiry_id' => $enquiry->id, 'type' => 'new', 'status' => 'in_progress', 'created_by' => $admin->id,
+        ]);
+        $leader = User::create([
+            'name' => 'Leader', 'email' => 'leader+'.uniqid().'@example.com',
+            'password' => bcrypt('password'), 'department_id' => Department::first()->id, 'is_active' => true,
+        ]);
+        $team = ExecutiveTeam::create(['team_number' => 'ET-'.uniqid(), 'name' => 'Team A', 'team_leader_id' => $leader->id, 'is_active' => true]);
+        $checklist = $workOrder->dailyChecklists()->create(['executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Task', 'created_by' => $admin->id]);
+        $optionalItem = $checklist->checklistItems()->create(['description' => 'Tidy the site', 'upload_required' => false, 'sort_order' => 0]);
+        $compulsoryItem = $checklist->checklistItems()->create(['description' => 'Pour the slab', 'upload_required' => true, 'sort_order' => 1]);
+
+        $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklist-items/{$optionalItem->id}/done")
+            ->assertRedirect();
+        $this->assertTrue($optionalItem->fresh()->is_done);
+        $this->assertNull($optionalItem->fresh()->getFirstMedia('proof'));
+
+        // The compulsory item next to it is unaffected - still enforced.
+        $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklist-items/{$compulsoryItem->id}/done")
+            ->assertSessionHasErrors('proof');
+        $this->assertFalse($compulsoryItem->fresh()->is_done);
+    }
+
+    public function test_creating_a_daily_work_entry_sets_each_items_upload_requirement_independently(): void
+    {
+        $admin = $this->admin();
+        $client = Client::create(['name' => 'C', 'email' => 'c@example.com', 'phone' => '1', 'is_active' => true, 'created_by' => $admin->id]);
+        $enquiry = Enquiry::create(['client_id' => $client->id, 'service_type' => 'S', 'contact_name' => 'C', 'contact_phone' => '1', 'status' => 'new', 'source' => 'website', 'created_by' => $admin->id]);
+        $workOrder = WorkOrder::create([
+            'client_id' => $client->id, 'title' => 'WO', 'priority' => 'medium', 'execution_way' => 'way_2',
+            'enquiry_id' => $enquiry->id, 'type' => 'new', 'status' => 'team_assigned', 'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
+            'date' => now()->toDateString(), 'title' => 'Day 1',
+            'items' => [
+                ['description' => 'Compulsory item', 'upload_required' => '1'],
+                ['description' => 'Optional item'],
+            ],
+        ])->assertRedirect();
+
+        $checklist = \App\Models\DailyChecklist::firstOrFail();
+        $this->assertTrue($checklist->checklistItems->firstWhere('description', 'Compulsory item')->upload_required);
+        $this->assertFalse($checklist->checklistItems->firstWhere('description', 'Optional item')->upload_required);
+    }
+
+    public function test_editing_a_checklist_item_can_change_its_description_and_upload_requirement(): void
+    {
+        $admin = $this->admin();
+        $client = Client::create(['name' => 'C', 'email' => 'c@example.com', 'phone' => '1', 'is_active' => true, 'created_by' => $admin->id]);
+        $enquiry = Enquiry::create(['client_id' => $client->id, 'service_type' => 'S', 'contact_name' => 'C', 'contact_phone' => '1', 'status' => 'new', 'source' => 'website', 'created_by' => $admin->id]);
+        $workOrder = WorkOrder::create([
+            'client_id' => $client->id, 'title' => 'WO', 'priority' => 'medium',
+            'enquiry_id' => $enquiry->id, 'type' => 'new', 'status' => 'in_progress', 'created_by' => $admin->id,
+        ]);
+        $leader = User::create([
+            'name' => 'Leader', 'email' => 'leader+'.uniqid().'@example.com',
+            'password' => bcrypt('password'), 'department_id' => Department::first()->id, 'is_active' => true,
+        ]);
+        $team = ExecutiveTeam::create(['team_number' => 'ET-'.uniqid(), 'name' => 'Team A', 'team_leader_id' => $leader->id, 'is_active' => true]);
+        $checklist = $workOrder->dailyChecklists()->create(['executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Task', 'created_by' => $admin->id]);
+        $item = $checklist->checklistItems()->create(['description' => 'Do the thing', 'upload_required' => true, 'sort_order' => 0]);
+
+        $this->actingAs($admin)->put("/work-orders/{$workOrder->id}/checklist-items/{$item->id}", [
+            'description' => 'Do the updated thing',
+        ])->assertRedirect();
+
+        $fresh = $item->fresh();
+        $this->assertSame('Do the updated thing', $fresh->description);
+        $this->assertFalse($fresh->upload_required, 'Omitting the checkbox should turn it Optional.');
+
+        $sales = User::create([
+            'name' => 'Sales User', 'email' => 'sales+'.uniqid().'@example.com',
+            'password' => bcrypt('password'), 'department_id' => Department::first()->id, 'is_active' => true,
+        ]);
+        $sales->syncRoles(['Sales']);
+        $sales->syncPermissions(['work_orders.view', 'daily_checklist.view']);
+
+        $this->actingAs($sales)->put("/work-orders/{$workOrder->id}/checklist-items/{$item->id}", [
+            'description' => 'Should not apply',
+        ])->assertForbidden();
     }
 
     public function test_details_upload_section_lists_uploaded_files_by_name(): void
@@ -2572,7 +2675,7 @@ class WorkOrderWorkflowTest extends TestCase
         $team = ExecutiveTeam::create(['team_number' => 'ET-'.uniqid(), 'name' => 'Team A', 'team_leader_id' => $admin->id, 'is_active' => true]);
         WorkOrderExecutiveTeam::create(['work_order_id' => $workOrder->id, 'executive_team_id' => $team->id, 'assigned_by' => $admin->id, 'assigned_at' => now()]);
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
-            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => "Lay bricks",
+            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => [['description' => 'Lay bricks']],
         ])->assertRedirect();
         $item = \App\Models\DailyChecklistItem::firstOrFail();
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklist-items/{$item->id}/done", [
@@ -2732,7 +2835,7 @@ class WorkOrderWorkflowTest extends TestCase
         $this->assertTrue($workOrder->executiveTeams->isEmpty());
 
         $response = $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
-            'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => "Lay bricks\nMix cement",
+            'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => [['description' => 'Lay bricks'], ['description' => 'Mix cement']],
         ]);
         $response->assertRedirect();
 
@@ -2800,7 +2903,7 @@ class WorkOrderWorkflowTest extends TestCase
         WorkOrderExecutiveTeam::create(['work_order_id' => $workOrder->id, 'executive_team_id' => $team->id, 'assigned_by' => $admin->id, 'assigned_at' => now()]);
 
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
-            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => "Lay bricks",
+            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => [['description' => 'Lay bricks']],
         ])->assertRedirect();
         $item = \App\Models\DailyChecklistItem::firstOrFail();
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklist-items/{$item->id}/done", [
@@ -2824,7 +2927,7 @@ class WorkOrderWorkflowTest extends TestCase
         WorkOrderExecutiveTeam::create(['work_order_id' => $workOrder->id, 'executive_team_id' => $team->id, 'assigned_by' => $admin->id, 'assigned_at' => now()]);
 
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
-            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => "Lay bricks",
+            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => [['description' => 'Lay bricks']],
         ])->assertRedirect();
         $item = \App\Models\DailyChecklistItem::firstOrFail();
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklist-items/{$item->id}/done", [
@@ -2877,7 +2980,7 @@ class WorkOrderWorkflowTest extends TestCase
 
         // Sub Contractor: blocked from every other entry point.
         $this->actingAs($subContractor)->post("/work-orders/{$workOrder->id}/checklists", [
-            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => 'Lay bricks',
+            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => [['description' => 'Lay bricks']],
         ])->assertForbidden();
         $this->actingAs($subContractor)->post("/work-orders/{$workOrder->id}/materials", [
             'material_name' => 'Cement', 'quantity' => 10, 'rate' => 400,
@@ -2903,7 +3006,7 @@ class WorkOrderWorkflowTest extends TestCase
 
         // Executive Team Leader: can enter everything the Sub Contractor is blocked from.
         $this->actingAs($teamLeader)->post("/work-orders/{$workOrder->id}/checklists", [
-            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => 'Lay bricks',
+            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => [['description' => 'Lay bricks']],
         ])->assertRedirect();
         $this->actingAs($teamLeader)->post("/work-orders/{$workOrder->id}/approval-requests", [
             'title' => 'Need extra material',

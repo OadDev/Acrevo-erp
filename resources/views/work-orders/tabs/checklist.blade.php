@@ -1,4 +1,4 @@
-<div class="grid grid-cols-1 gap-6 lg:grid-cols-3" x-data="{ open: null }">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3" x-data="{ open: null, editItem: null }">
     <div class="space-y-4 lg:col-span-2">
         @forelse ($workOrder->dailyChecklists as $checklist)
             <x-card>
@@ -49,10 +49,27 @@
                 <ul class="space-y-2 text-sm">
                     @forelse ($checklist->checklistItems as $item)
                         <li class="rounded-lg border border-gray-100 p-2.5 dark:border-gray-800">
+                            @can('daily_checklist.edit')
+                                <form method="POST" action="{{ route('work-orders.checklist-items.update', [$workOrder, $item]) }}" x-show="editItem === {{ $item->id }}" x-cloak class="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-gray-100 p-2 dark:border-gray-800">
+                                    @csrf
+                                    @method('PUT')
+                                    <x-text-input name="description" value="{{ $item->description }}" class="flex-1 text-xs" required />
+                                    <label class="flex items-center gap-1.5 text-xs text-gray-500">
+                                        <input type="checkbox" name="upload_required" value="1" @checked($item->upload_required) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                        Compulsory Upload
+                                    </label>
+                                    <button class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500">Save</button>
+                                    <button type="button" @click="editItem = null" class="text-xs font-medium text-gray-500 hover:underline">Cancel</button>
+                                </form>
+                            @endcan
                             @if ($item->is_done)
-                                <div class="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                                <div class="flex items-center gap-2 text-gray-600 dark:text-gray-300" x-show="editItem !== {{ $item->id }}">
                                     <x-icon name="check-circle" class="h-4 w-4 shrink-0 text-emerald-500" />
                                     <span class="flex-1 line-through decoration-gray-300">{{ $item->description }}</span>
+                                    <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $item->upload_required ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' }}">{{ $item->upload_required ? 'Compulsory Upload' : 'Optional Upload' }}</span>
+                                    @can('daily_checklist.edit')
+                                        <button type="button" @click="editItem = {{ $item->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
+                                    @endcan
                                     @can('daily_checklist.delete')
                                         <form method="POST" action="{{ route('work-orders.checklist-items.destroy', [$workOrder, $item]) }}" onsubmit="return confirm('Remove this checklist item?')">
                                             @csrf
@@ -61,7 +78,7 @@
                                         </form>
                                     @endif
                                 </div>
-                                <p class="mt-1 text-xs text-gray-400">Done by {{ $item->doneBy?->name ?? '—' }} · {{ $item->done_at?->diffForHumans() }}</p>
+                                <p class="mt-1 text-xs text-gray-400" x-show="editItem !== {{ $item->id }}">Done by {{ $item->doneBy?->name ?? '—' }} · {{ $item->done_at?->diffForHumans() }}</p>
                                 @if ($item->getFirstMedia('proof'))
                                     @php $proof = $item->getFirstMedia('proof'); @endphp
                                     <a href="{{ $proof->getUrl() }}" target="_blank" class="mt-2 flex items-center gap-2 rounded-lg border border-gray-100 p-1.5 hover:border-indigo-300 dark:border-gray-800">
@@ -83,9 +100,13 @@
                                     @endif
                                 @endif
                             @else
-                                <div class="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                                <div class="flex items-center gap-2 text-gray-700 dark:text-gray-300" x-show="editItem !== {{ $item->id }}">
                                     <x-icon name="clock" class="h-4 w-4 shrink-0 text-amber-500" />
                                     <span class="flex-1">{{ $item->description }}</span>
+                                    <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $item->upload_required ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' }}">{{ $item->upload_required ? 'Compulsory Upload' : 'Optional Upload' }}</span>
+                                    @can('daily_checklist.edit')
+                                        <button type="button" @click="editItem = {{ $item->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
+                                    @endcan
                                     @can('daily_checklist.delete')
                                         <form method="POST" action="{{ route('work-orders.checklist-items.destroy', [$workOrder, $item]) }}" onsubmit="return confirm('Remove this checklist item?')">
                                             @csrf
@@ -95,12 +116,12 @@
                                     @endif
                                 </div>
                                 @can('daily_checklist.edit')
-                                    <form method="POST" action="{{ route('work-orders.checklist-items.done', [$workOrder, $item]) }}" enctype="multipart/form-data" class="mt-2 flex flex-wrap items-center gap-2">
+                                    <form method="POST" action="{{ route('work-orders.checklist-items.done', [$workOrder, $item]) }}" enctype="multipart/form-data" class="mt-2 flex flex-wrap items-center gap-2" x-show="editItem !== {{ $item->id }}">
                                         @csrf
                                         <label class="flex items-center gap-1.5 text-xs text-gray-500">
                                             <input type="checkbox" required class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"> Work done
                                         </label>
-                                        <input type="file" name="proof" accept="image/*,video/*" required class="flex-1 text-xs">
+                                        <input type="file" name="proof" accept="image/*,video/*" @if ($item->upload_required) required @endif class="flex-1 text-xs">
                                         <button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500">Mark Done</button>
                                     </form>
                                 @endcan
@@ -118,7 +139,7 @@
 
     @can('daily_checklist.create')
         @php $activeTeams = $workOrder->executiveTeams->whereNull('unassigned_at'); @endphp
-        <x-card>
+        <x-card x-data="{ items: [{ description: '', upload_required: true }] }">
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Add Daily Work</h3>
             <form method="POST" action="{{ route('work-orders.checklists.store', $workOrder) }}" class="space-y-3">
                 @csrf
@@ -133,7 +154,25 @@
                 @endif
                 <x-text-input type="date" name="date" value="{{ now()->toDateString() }}" class="w-full" required />
                 <x-text-input name="title" class="w-full" placeholder="Daily work (e.g. Plastering - Ground floor)" required />
-                <x-textarea-input name="items" rows="5" class="w-full" placeholder="One checklist item per line..." required></x-textarea-input>
+
+                <div>
+                    <x-input-label value="Checklist Items" />
+                    <p class="mb-2 text-xs text-gray-400">Mark each item Compulsory (a photo/video is required to mark it done) or leave it Optional.</p>
+                    <div class="space-y-2">
+                        <template x-for="(item, index) in items" :key="index">
+                            <div class="flex items-center gap-2">
+                                <input type="text" :name="`items[${index}][description]`" x-model="item.description" placeholder="Checklist item" required class="block w-full flex-1 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800">
+                                <label class="flex shrink-0 items-center gap-1.5 text-xs text-gray-500">
+                                    <input type="checkbox" :name="`items[${index}][upload_required]`" value="1" x-model="item.upload_required" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                    Compulsory
+                                </label>
+                                <button type="button" @click="items.length > 1 && items.splice(index, 1)" x-show="items.length > 1" class="shrink-0 text-xs font-medium text-rose-600 hover:underline">Remove</button>
+                            </div>
+                        </template>
+                    </div>
+                    <button type="button" @click="items.push({ description: '', upload_required: true })" class="mt-2 text-xs font-medium text-indigo-600 hover:underline">+ Add Item</button>
+                </div>
+
                 <x-primary-button class="w-full justify-center">Save Daily Work</x-primary-button>
             </form>
         </x-card>

@@ -19,11 +19,11 @@ class DailyChecklistItem extends Model implements HasMedia
         return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 
-    protected $fillable = ['daily_checklist_id', 'description', 'is_done', 'done_at', 'done_by', 'sort_order'];
+    protected $fillable = ['daily_checklist_id', 'description', 'upload_required', 'is_done', 'done_at', 'done_by', 'sort_order'];
 
     protected function casts(): array
     {
-        return ['is_done' => 'boolean', 'done_at' => 'datetime'];
+        return ['upload_required' => 'boolean', 'is_done' => 'boolean', 'done_at' => 'datetime'];
     }
 
     public function registerMediaCollections(): void
