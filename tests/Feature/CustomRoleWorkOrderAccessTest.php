@@ -400,7 +400,7 @@ class CustomRoleWorkOrderAccessTest extends TestCase
         // View-only - can't create.
         $viewer = $this->siteCoordinator(['work_orders.view', 'daily_checklist.view']);
         $this->actingAs($viewer)->post("/work-orders/{$workOrder->id}/checklists", [
-            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => 'Lay bricks',
+            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => [['description' => 'Lay bricks']],
         ])->assertForbidden();
 
         // Create-only.
@@ -413,7 +413,7 @@ class CustomRoleWorkOrderAccessTest extends TestCase
         $creator->syncRoles(['Checklist Creator']);
 
         $this->actingAs($creator)->post("/work-orders/{$workOrder->id}/checklists", [
-            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => 'Lay bricks',
+            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 1', 'items' => [['description' => 'Lay bricks']],
         ])->assertRedirect();
         $checklist = $workOrder->fresh()->dailyChecklists()->firstOrFail();
         $item = $checklist->checklistItems()->firstOrFail();
@@ -434,7 +434,7 @@ class CustomRoleWorkOrderAccessTest extends TestCase
         $editor->syncRoles(['Checklist Editor']);
 
         $this->actingAs($editor)->post("/work-orders/{$workOrder->id}/checklists", [
-            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 2', 'items' => 'Mix cement',
+            'executive_team_id' => $team->id, 'date' => now()->toDateString(), 'title' => 'Day 2', 'items' => [['description' => 'Mix cement']],
         ])->assertForbidden();
 
         $this->actingAs($editor)->put("/work-orders/{$workOrder->id}/checklists/{$checklist->id}", [

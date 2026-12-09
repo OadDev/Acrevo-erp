@@ -370,6 +370,7 @@ Route::prefix('work-orders/{workOrder}')->name('work-orders.')->group(function (
     });
     Route::middleware('permission:daily_checklist.edit')->group(function () {
         Route::put('checklists/{checklist}', [DailyChecklistController::class, 'update'])->name('checklists.update');
+        Route::put('checklist-items/{item}', [DailyChecklistItemController::class, 'update'])->name('checklist-items.update');
         Route::post('checklist-items/{item}/done', [DailyChecklistItemController::class, 'markDone'])->name('checklist-items.done');
     });
     Route::middleware('permission:daily_checklist.delete')->group(function () {

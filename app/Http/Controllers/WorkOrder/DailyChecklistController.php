@@ -21,13 +21,9 @@ class DailyChecklistController extends Controller
             'executive_team_id' => [$workOrder->execution_way === 'way_2' ? 'nullable' : 'required', 'exists:executive_teams,id'],
             'date' => ['required', 'date'],
             'title' => ['required', 'string', 'max:255'],
-            'items' => ['required', 'string'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.description' => ['required', 'string'],
         ]);
-
-        $items = collect(explode("\n", $data['items']))
-            ->map(fn ($line) => trim($line))
-            ->filter()
-            ->values();
 
         $checklist = $workOrder->dailyChecklists()->create([
             'executive_team_id' => $data['executive_team_id'] ?? null,
@@ -36,8 +32,11 @@ class DailyChecklistController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        $items->each(fn ($description, $index) => $checklist->checklistItems()->create([
-            'description' => $description,
+        collect($data['items'])->values()->each(fn ($item, $index) => $checklist->checklistItems()->create([
+            'description' => $item['description'],
+            // A checkbox omits itself entirely when unchecked, so its
+            // absence here means "left as Optional", not "field missing".
+            'upload_required' => $request->boolean("items.{$index}.upload_required"),
             'sort_order' => $index,
         ]));
 

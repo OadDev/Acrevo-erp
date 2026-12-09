@@ -164,13 +164,13 @@ class WorkOrderDateOrderingTest extends TestCase
         $workOrder->update(['execution_way' => 'way_2']);
 
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
-            'date' => '2026-09-01', 'title' => 'September 1st work', 'items' => 'Item A',
+            'date' => '2026-09-01', 'title' => 'September 1st work', 'items' => [['description' => 'Item A']],
         ])->assertRedirect();
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
-            'date' => '2026-08-30', 'title' => 'August 30th work', 'items' => 'Item B',
+            'date' => '2026-08-30', 'title' => 'August 30th work', 'items' => [['description' => 'Item B']],
         ])->assertRedirect();
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/checklists", [
-            'date' => '2026-08-31', 'title' => 'August 31st work', 'items' => 'Item C',
+            'date' => '2026-08-31', 'title' => 'August 31st work', 'items' => [['description' => 'Item C']],
         ])->assertRedirect();
 
         $titles = $workOrder->dailyChecklists()->pluck('title')->all();
