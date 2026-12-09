@@ -98,7 +98,7 @@
 
             <x-card>
                 <h3 class="mb-4 text-sm font-semibold text-gray-500">Enquiries</h3>
-                @forelse ($client->enquiries as $enquiry)
+                @forelse ($client->enquiries->filter(fn ($e) => $e->isVisibleTo(auth()->user())) as $enquiry)
                     <a href="{{ route('enquiries.show', $enquiry) }}" class="flex items-center justify-between border-b border-gray-100 py-2 text-sm last:border-0 dark:border-gray-800">
                         <span class="text-gray-700 dark:text-gray-300">{{ $enquiry->enquiry_no }} — {{ $enquiry->service_type }}</span>
                         <x-badge :status="$enquiry->status" />

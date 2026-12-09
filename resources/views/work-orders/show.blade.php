@@ -163,7 +163,6 @@
                 :subtitle="$workOrder->client->canAccessWorkOrderDiscussion()
                     ? 'The client has been granted access - they can view and send messages here too.'
                     : 'Internal notes and conversation about this record - not visible to the client.'"
-                :clearable="auth()->user()->can('conversations.clear')"
             />
         </div>
     </div>

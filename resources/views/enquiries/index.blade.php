@@ -5,8 +5,8 @@
                 <form action="{{ route('enquiries.index') }}" class="flex gap-2">
                     <x-select-input name="status" class="text-sm" onchange="this.form.submit()">
                         <option value="">All Statuses</option>
-                        @foreach (['new', 'contacted', 'site_visit_scheduled', 'quoted', 'converted', 'lost'] as $status)
-                            <option value="{{ $status }}" @selected(request('status') === $status)>{{ Str::title(str_replace('_', ' ', $status)) }}</option>
+                        @foreach ($visibleStatuses as $status)
+                            <option value="{{ $status }}" @selected(request('status') === $status)>{{ \App\Models\Enquiry::STATUSES[$status] }}</option>
                         @endforeach
                     </x-select-input>
                     <input type="search" name="q" value="{{ request('q') }}" placeholder="Search..." class="rounded-lg border-gray-200 text-sm dark:border-gray-700 dark:bg-gray-800">

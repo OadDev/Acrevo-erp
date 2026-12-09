@@ -17,7 +17,7 @@
 
                 <div>
                     <x-input-label value="Also Apply To These Roles" />
-                    <p class="mt-1 text-xs text-gray-400">Always applies to any employee marked as WFH (set on their Employee record). Tick any other role here to extend it to everyone in that role too.</p>
+                    <p class="mt-1 text-xs text-gray-400">Always applies to any employee marked as WFH (set on their Employee record) and to anyone given individual WFH for a set number of days @can('wfh_users.manage')(<a href="{{ route('admin.wfh-users.index') }}" class="text-indigo-600 hover:underline">WFH - Individual Users</a>)@endcan. Tick any role here to extend it to everyone in that role too.</p>
                     <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                         @foreach ($roles as $role)
                             <label class="inline-flex items-center gap-2 text-sm">

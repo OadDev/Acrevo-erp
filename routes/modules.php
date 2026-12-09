@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\ItemController;
 use App\Http\Controllers\Admin\LedgerCategoryController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\WfhUserController;
 use App\Http\Controllers\AssetChangeRequestController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetMovementController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\EquipmentRequestController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\MyAttendanceController;
 use App\Http\Controllers\CandidateController;
+use App\Http\Controllers\ChatClearController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\SubcontractorController;
 use App\Http\Controllers\ClientController;
@@ -590,22 +592,28 @@ Route::middleware('permission:attendance.view')->group(function () {
     Route::post('attendance', [AttendanceController::class, 'store'])->name('attendance.store');
     Route::get('attendance/pdf', [AttendanceController::class, 'pdf'])->name('attendance.pdf');
 });
-// Payroll View is read-only - Create/Edit (store() and
-// generate-from-attendance() tell which of the two applies by whether a
-// payroll row already exists for that employee/month/year), Delete, and
-// Payment/Process Payment are separate, independently grantable
-// permissions, checked inside PayrollController itself since which one
-// applies to store()/generate-from-attendance() depends on existing data.
-Route::middleware('permission:payroll.view')->group(function () {
+// Payroll is two independent sections - WO Workers Payroll and Employee
+// Payroll - each with its own View/Create/Edit/Delete/Payment permissions
+// (worker_payroll.* / employee_payroll.*). Each listing page needs its own
+// section's View; every per-row action below is additionally checked in
+// PayrollController against the section the row's person belongs to, so
+// Worker Payroll access never reaches an employee's salary. Create vs Edit
+// on store()/generate-from-attendance() depends on whether a row already
+// exists, so that's decided in the controller too.
+Route::middleware('permission:worker_payroll.view')->group(function () {
     Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
+    // Registered before payroll/{payroll}/pdf below - otherwise "report"
+    // would bind as the {payroll} route parameter and 404.
+    Route::get('payroll/report/pdf', [PayrollController::class, 'reportPdf'])->name('payroll.report.pdf');
+});
+Route::middleware('permission:employee_payroll.view')->group(function () {
     Route::get('payroll/employees', [PayrollController::class, 'employeeIndex'])->name('payroll.employee-index');
+});
+Route::middleware('permission:worker_payroll.view|employee_payroll.view')->group(function () {
     Route::post('payroll', [PayrollController::class, 'store'])->name('payroll.store');
     Route::post('payroll/generate-from-attendance', [PayrollController::class, 'generateFromAttendance'])->name('payroll.generate-from-attendance');
     Route::post('payroll/{payroll}/record-payment', [PayrollController::class, 'recordPayment'])->name('payroll.record-payment');
     Route::delete('payroll/{payroll}/payments/{payment}', [PayrollController::class, 'destroyPayment'])->name('payroll.payments.destroy');
-    // Registered before payroll/{payroll}/pdf below - otherwise "report"
-    // would bind as the {payroll} route parameter and 404.
-    Route::get('payroll/report/pdf', [PayrollController::class, 'reportPdf'])->name('payroll.report.pdf');
     Route::get('payroll/{payroll}/pdf', [PayrollController::class, 'pdf'])->name('payroll.pdf');
     Route::delete('payroll/{payroll}', [PayrollController::class, 'destroy'])->name('payroll.destroy');
 });
@@ -963,12 +971,18 @@ Route::middleware('permission:leave_requests.approve|leave_requests.reject')->gr
 // you), and remove. The index route accepts any one of the first five
 // since each alone needs to reach the page (to see requests sent to/by
 // you, to send one, or to review one).
-Route::middleware('permission:internal_approval_requests.view|internal_approval_requests.create_apply|internal_approval_requests.approve|internal_approval_requests.modify|internal_approval_requests.reject')->group(function () {
+Route::middleware('permission:internal_approval_requests.view|internal_approval_requests.create_apply|internal_approval_requests.approve|internal_approval_requests.modify|internal_approval_requests.reject|internal_approval_requests.remove')->group(function () {
     Route::get('internal-approval-requests', [InternalApprovalRequestController::class, 'index'])->name('internal-approval-requests.index');
+    // Detail page, attachments and the approved-request PDF - further
+    // scoped per request by InternalApprovalRequest::isAccessibleBy().
+    Route::get('internal-approval-requests/{internalApprovalRequest}', [InternalApprovalRequestController::class, 'show'])->name('internal-approval-requests.show');
+    Route::get('internal-approval-requests/{internalApprovalRequest}/attachments/{media}', [InternalApprovalRequestController::class, 'downloadAttachment'])->name('internal-approval-requests.attachments.download');
+    Route::get('internal-approval-requests/{internalApprovalRequest}/pdf', [InternalApprovalRequestController::class, 'pdf'])->name('internal-approval-requests.pdf');
 });
 Route::middleware('permission:internal_approval_requests.create_apply')->group(function () {
     Route::post('internal-approval-requests', [InternalApprovalRequestController::class, 'store'])->name('internal-approval-requests.store');
     Route::put('internal-approval-requests/{internalApprovalRequest}/resubmit', [InternalApprovalRequestController::class, 'resubmit'])->name('internal-approval-requests.resubmit');
+    Route::post('internal-approval-requests/{internalApprovalRequest}/attachments', [InternalApprovalRequestController::class, 'addAttachments'])->name('internal-approval-requests.attachments.store');
 });
 Route::middleware('permission:internal_approval_requests.approve|internal_approval_requests.modify|internal_approval_requests.reject')->group(function () {
     Route::post('internal-approval-requests/{internalApprovalRequest}/review', [InternalApprovalRequestController::class, 'review'])->name('internal-approval-requests.review');
@@ -988,6 +1002,7 @@ Route::middleware('permission:internal_approval_requests.remove|internal_approva
 // that alone needs to reach it.
 Route::middleware('permission:payment_approval_requests.view|payment_approval_requests.create|payment_approval_requests.approve|payment_approval_requests.reject|payment_approval_requests.request_clarification')->group(function () {
     Route::get('payment-approval-requests', [PaymentApprovalRequestController::class, 'index'])->name('payment-approval-requests.index');
+    Route::get('payment-approval-requests/export/pdf', [PaymentApprovalRequestController::class, 'exportPdf'])->name('payment-approval-requests.export-pdf');
 });
 Route::middleware('permission:payment_approval_requests.create')->group(function () {
     Route::post('payment-approval-requests', [PaymentApprovalRequestController::class, 'store'])->name('payment-approval-requests.store');
@@ -1024,8 +1039,19 @@ Route::middleware('permission:chat.access')->group(function () {
     Route::get('conversations/{conversation}/poll', [ChatController::class, 'poll'])->name('conversations.poll');
     Route::delete('conversations/{conversation}/media/{media}', [ChatController::class, 'destroyMedia'])->name('conversations.media.destroy');
 });
-Route::middleware('permission:conversations.clear')->group(function () {
-    Route::post('conversations/{conversation}/clear', [ChatController::class, 'clear'])->name('conversations.clear');
+// Clear Chat - one route for every chat surface (internal and client
+// portal). Each chat module has its own chat_clear.* permission and the
+// thread-level access check, both enforced in ChatClearService::canClear().
+// Clearing only hides messages; Admin reviews/restores them below.
+Route::post('chat-clear/{kind}/{id}', [ChatClearController::class, 'store'])
+    ->whereIn('kind', array_keys(\App\Services\ChatClearService::THREAD_KINDS))
+    ->name('chat-clear.store');
+Route::middleware('permission:chat_clear.history_view')->group(function () {
+    Route::get('admin/cleared-chats', [ChatClearController::class, 'index'])->name('admin.chat-clears.index');
+    Route::get('admin/cleared-chats/{chatClear}', [ChatClearController::class, 'show'])->name('admin.chat-clears.show');
+});
+Route::middleware('permission:chat_clear.restore')->group(function () {
+    Route::post('admin/cleared-chats/{chatClear}/restore', [ChatClearController::class, 'restore'])->name('admin.chat-clears.restore');
 });
 Route::middleware('permission:tasks.manage')->group(function () {
     Route::resource('admin/task-schedules', TaskScheduleController::class)
@@ -1090,6 +1116,13 @@ Route::middleware('permission:system_settings.manage')->group(function () {
     Route::put('admin/settings/login-page', [LoginPageSettingController::class, 'update'])->name('admin.settings.login-page.update');
     Route::get('admin/settings/wfh-auto-logout', [SettingsController::class, 'editWfhAutoLogout'])->name('admin.settings.wfh-auto-logout.edit');
     Route::put('admin/settings/wfh-auto-logout', [SettingsController::class, 'updateWfhAutoLogout'])->name('admin.settings.wfh-auto-logout.update');
+});
+// User-wise WFH (one individual, for a set number of days) - its own
+// permission so e.g. HR can grant WFH without full System Settings access.
+Route::middleware('permission:wfh_users.manage')->group(function () {
+    Route::get('admin/wfh-users', [WfhUserController::class, 'index'])->name('admin.wfh-users.index');
+    Route::post('admin/wfh-users', [WfhUserController::class, 'store'])->name('admin.wfh-users.store');
+    Route::post('admin/wfh-users/{grant}/revoke', [WfhUserController::class, 'revoke'])->name('admin.wfh-users.revoke');
 });
 
 /*

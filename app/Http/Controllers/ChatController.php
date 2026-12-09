@@ -94,16 +94,6 @@ class ChatController extends Controller
         return back();
     }
 
-    public function clear(Conversation $conversation): RedirectResponse
-    {
-        foreach ($conversation->messages as $message) {
-            $message->clearMediaCollection('attachments');
-        }
-        $conversation->messages()->delete();
-
-        return back()->with('success', 'Discussion cleared.');
-    }
-
     public function destroyMedia(Request $request, Conversation $conversation, Media $media): RedirectResponse
     {
         $user = $request->user();

@@ -134,6 +134,7 @@
                                 <th class="px-4 py-3">Actual Start</th>
                                 <th class="px-4 py-3">Actual End</th>
                                 <th class="px-4 py-3 text-right">Actual Duration</th>
+                                <th class="px-4 py-3 text-right">Gap Days</th>
                                 <th class="px-4 py-3 text-right">Previous Work Delay</th>
                                 <th class="px-4 py-3 text-right">Own Delay</th>
                             @endcan
@@ -184,6 +185,8 @@
                                     </td>
                                     <td class="px-4 py-3 whitespace-nowrap text-gray-500">{{ $schedule->actual_end_date?->format('d M Y') ?? '—' }}</td>
                                     <td class="px-4 py-3 text-right text-gray-500">{{ $actualDuration !== null ? $actualDuration.'d' : '—' }}</td>
+                                    {{-- The gap only applies to a work that runs after another one. --}}
+                                    <td class="px-4 py-3 text-right text-gray-500" data-gap-days>{{ $schedule->schedule_mode === 'depends_on' ? $schedule->lag_days.'d' : '—' }}</td>
                                     <td class="px-4 py-3 text-right font-medium {{ $previousDelay > 0 ? 'text-amber-600 dark:text-amber-400' : ($previousDelay < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400') }}">
                                         {{ $previousDelay > 0 ? '+'.$previousDelay : $previousDelay }}d
                                     </td>

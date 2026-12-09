@@ -34,6 +34,13 @@ class EnquiryClientPermissionScopeTest extends TestCase
         ]);
         $user->givePermissionTo($permissions);
 
+        // Which enquiry statuses a user may see is its own set of
+        // tickboxes (see EnquiryStatusVisibilityTest) - these tests are
+        // about the action permissions, so let them see every status.
+        if (in_array('enquiries.view', $permissions, true)) {
+            $user->givePermissionTo(array_map(fn ($s) => Enquiry::statusPermission($s), array_keys(Enquiry::STATUSES)));
+        }
+
         return $user;
     }
 

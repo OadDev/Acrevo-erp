@@ -4,14 +4,19 @@
         $scopeLabel = $isWorkerScope ? 'WO Workers Payroll' : 'Employee Payroll';
         $peopleLabel = $isWorkerScope ? 'Worker' : 'Employee';
         $indexRoute = $isWorkerScope ? 'payroll.index' : 'payroll.employee-index';
+        // Worker and Employee payroll are separate sections with separate
+        // permissions - every button on this page checks this section's.
+        $perm = $isWorkerScope ? 'worker_payroll' : 'employee_payroll';
     @endphp
     <x-slot name="header">
         <x-page-header :title="$scopeLabel" :subtitle="\Carbon\Carbon::create($year, $month, 1)->format('F Y')">
             <x-slot name="actions">
+                @if (auth()->user()->can('worker_payroll.view') && auth()->user()->can('employee_payroll.view'))
                 <div class="flex overflow-hidden rounded-lg border border-gray-200 text-sm dark:border-gray-700">
                     <a href="{{ route('payroll.index') }}" class="px-3 py-1.5 {{ $isWorkerScope ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800' }}">WO Workers</a>
                     <a href="{{ route('payroll.employee-index') }}" class="px-3 py-1.5 {{ ! $isWorkerScope ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800' }}">Employees</a>
                 </div>
+                @endif
                 <form method="GET" action="{{ route($indexRoute) }}" class="flex gap-2">
                     <x-select-input name="month" class="text-sm" onchange="this.form.submit()">
                         @foreach (range(1,12) as $m)
@@ -126,7 +131,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-right">
                                     @if ($row->employee)
-                                        @canany(['payroll.create', 'payroll.edit'])
+                                        @canany([$perm.'.create', $perm.'.edit'])
                                             <details>
                                                 <summary class="cursor-pointer list-none text-sm font-medium text-indigo-600 hover:underline">Generate Payroll</summary>
                                                 <form method="POST" action="{{ route('payroll.generate-from-attendance') }}" class="mt-2 space-y-1 text-left">
@@ -223,7 +228,7 @@
                                     </details>
                                 </td>
                                 <td class="px-4 py-3 text-right">
-                                    @canany(['payroll.create', 'payroll.edit'])
+                                    @canany([$perm.'.create', $perm.'.edit'])
                                         <details>
                                             <summary class="cursor-pointer list-none text-sm font-medium text-indigo-600 hover:underline">Generate Payroll</summary>
                                             <form method="POST" action="{{ route('payroll.generate-from-attendance') }}" class="mt-2 space-y-1 text-left">
@@ -293,7 +298,7 @@
                                                             <td class="pr-3 py-1">{{ $payment->paid_on->format('d M Y') }}</td>
                                                             <td class="pr-3 py-1 text-right">₹{{ number_format($payment->amount, 2) }}</td>
                                                             <td class="pr-3 py-1 text-right">
-                                                                @can('payroll.process_payment')
+                                                                @can($perm.'.payment')
                                                                     <form method="POST" action="{{ route('payroll.payments.destroy', [$payroll, $payment]) }}" onsubmit="return confirm('Remove this settlement record? This cannot be undone.')">
                                                                         @csrf
                                                                         @method('DELETE')
@@ -312,7 +317,7 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     @if ($payroll->status !== 'paid')
-                                        @can('payroll.process_payment')
+                                        @can($perm.'.payment')
                                             <form method="POST" action="{{ route('payroll.record-payment', $payroll) }}" class="flex items-center gap-1">
                                                 @csrf
                                                 <input type="date" name="paid_on" value="{{ now()->format('Y-m-d') }}" class="w-32 rounded-md border-gray-300 text-xs dark:border-gray-700 dark:bg-gray-900">
@@ -324,7 +329,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-right space-x-3">
                                     <a href="{{ route('payroll.pdf', $payroll) }}" class="text-sm text-indigo-600 hover:underline">PDF</a>
-                                    @can('payroll.delete')
+                                    @can($perm.'.delete')
                                         <form method="POST" action="{{ route('payroll.destroy', $payroll) }}" class="inline" onsubmit="return confirm('Remove this payroll record for {{ $payroll->employee->name }} ({{ \Carbon\Carbon::create($payroll->year, $payroll->month, 1)->format('F Y') }})? This also removes its settlement history and cannot be undone.')">
                                             @csrf
                                             @method('DELETE')
@@ -343,7 +348,7 @@
 
         <x-card>
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Process Payroll</h3>
-            @canany(['payroll.create', 'payroll.edit'])
+            @canany([$perm.'.create', $perm.'.edit'])
             <form method="POST" action="{{ route('payroll.store') }}" class="space-y-3">
                 @csrf
                 <input type="hidden" name="month" value="{{ $month }}">

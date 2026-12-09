@@ -26,6 +26,7 @@ class RolePermissionSeeder extends Seeder
             'notifications.manage',
             'global_search.use',
             'system_settings.manage',
+            'wfh_users.manage',
         ],
         'sales' => [
             'enquiries.view', 'enquiries.create', 'enquiries.edit',
@@ -39,7 +40,11 @@ class RolePermissionSeeder extends Seeder
         'hr' => [
             'employees.view', 'employees.create', 'employees.edit', 'employees.delete',
             'attendance.view', 'attendance.manage',
-            'payroll.view', 'payroll.create', 'payroll.edit', 'payroll.process_payment',
+            // Employee Payroll and WO Workers Payroll are separate sections
+            // with separate permissions, so e.g. a custom role can manage
+            // worker wages without ever seeing employee salaries.
+            'employee_payroll.view', 'employee_payroll.create', 'employee_payroll.edit', 'employee_payroll.payment',
+            'worker_payroll.view', 'worker_payroll.create', 'worker_payroll.edit', 'worker_payroll.payment',
             'benefits.manage',
             'executive_teams.view', 'executive_teams.manage',
             'worker_assignment.manage',
@@ -49,7 +54,7 @@ class RolePermissionSeeder extends Seeder
         // record stays Admin-only by default (same as it always was)
         // while still being a real, independently grantable permission.
         'payroll_admin' => [
-            'payroll.delete',
+            'employee_payroll.delete', 'worker_payroll.delete',
         ],
         // Same reasoning as payroll_admin above: enquiries.delete used to be
         // hardcoded to Admin-only regardless of what permission a role
@@ -212,6 +217,15 @@ class RolePermissionSeeder extends Seeder
         'client_portal' => [
             'client_portal.access',
         ],
+        // Status-wise Enquiry visibility - one tickbox per status, so Admin
+        // can e.g. limit Marketing to New, Sales to Contacted/Site Visit
+        // Scheduled/Quoted, and a Project Manager to Converted. Granted
+        // below to every role that can see Enquiries at all, so the
+        // default is unchanged (every status) until Admin narrows it.
+        'enquiry_status' => [
+            'enquiry_status.new', 'enquiry_status.contacted', 'enquiry_status.site_visit_scheduled',
+            'enquiry_status.quoted', 'enquiry_status.converted', 'enquiry_status.lost',
+        ],
         'tasks' => [
             'tasks.view', 'tasks.create', 'tasks.manage',
         ],
@@ -223,7 +237,21 @@ class RolePermissionSeeder extends Seeder
         ],
         'chat' => [
             'chat.access',
-            'conversations.clear',
+        ],
+        // Clear Chat, one tickbox per chat module so Admin can let e.g. a
+        // Site Coordinator tidy up a Work Order Discussion without also
+        // being able to wipe Ticket or Client threads. Clearing only hides
+        // messages (see App\Services\ChatClearService) - the history and
+        // attachments are kept for Admin audit/restore, which is what the
+        // last two permissions gate. Admin-only by default.
+        'chat_clear' => [
+            'chat_clear.direct_chat', 'chat_clear.group_chat',
+            'chat_clear.work_order_discussion', 'chat_clear.client_discussion',
+            'chat_clear.enquiry_discussion', 'chat_clear.quotation_discussion',
+            'chat_clear.site_discussion', 'chat_clear.task_discussion',
+            'chat_clear.employee_discussion', 'chat_clear.ticket_discussion',
+            'chat_clear.approval_request_discussion',
+            'chat_clear.history_view', 'chat_clear.restore',
         ],
         'work_schedules' => [
             'work_schedules.view_overall', 'work_schedules.view_site', 'work_schedules.view_details',
@@ -426,7 +454,7 @@ class RolePermissionSeeder extends Seeder
         ],
         'Finance' => [
             'finance' => '*',
-            'hr' => ['payroll.view'],
+            'hr' => ['employee_payroll.view', 'worker_payroll.view'],
             'reports' => '*',
             'management' => ['client_records.view'],
             'sales' => ['work_orders.view', 'work_orders.overview_view', 'work_orders.summary_view'],
@@ -620,6 +648,7 @@ class RolePermissionSeeder extends Seeder
             'subcontractors' => '*',
             'subcontractor_portal' => '*',
             'chat' => '*',
+            'chat_clear' => '*',
             'work_schedules' => '*',
         ],
     ];
@@ -677,6 +706,7 @@ class RolePermissionSeeder extends Seeder
             // revoke per role/user without touching enquiries.view itself.
             if ($names->contains('enquiries.view')) {
                 $names = $names->merge(['clients.view', 'clients.create']);
+                $names = $names->merge($this->permissionGroups['enquiry_status']);
             }
 
             $role->syncPermissions($names->unique()->values());
