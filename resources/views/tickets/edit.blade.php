@@ -8,5 +8,12 @@
             @method('PUT')
             @include('tickets._form')
         </form>
+
+        @foreach ($ticket->media as $file)
+            <form id="remove-ticket-file-{{ $file->id }}" method="POST" action="{{ route('tickets.media.destroy', [$ticket, $file]) }}" class="hidden">
+                @csrf
+                @method('DELETE')
+            </form>
+        @endforeach
     </x-card>
 </x-app-layout>

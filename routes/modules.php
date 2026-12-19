@@ -515,6 +515,8 @@ Route::prefix('work-orders/{workOrder}')->name('work-orders.')->group(function (
         Route::get('approval-requests/approved-pdf', [ApprovalRequestController::class, 'approvedPdf'])->name('approval-requests.approved-pdf');
         Route::get('approval-requests/{approvalRequest}/pdf', [ApprovalRequestController::class, 'pdf'])->name('approval-requests.pdf');
         Route::get('approval-requests/{approvalRequest}/zip', [ApprovalRequestController::class, 'zip'])->name('approval-requests.zip');
+        Route::get('approval-requests/{approvalRequest}/discussion/pdf', [ApprovalRequestController::class, 'discussionPdf'])->name('approval-requests.discussion.pdf');
+        Route::get('approval-requests/{approvalRequest}/discussion/zip', [ApprovalRequestController::class, 'discussionZip'])->name('approval-requests.discussion.zip');
     });
     Route::middleware('permission:approval_requests.delete')->group(function () {
         Route::delete('approval-requests/{approvalRequest}', [ApprovalRequestController::class, 'destroy'])->name('approval-requests.destroy');
@@ -680,6 +682,8 @@ Route::middleware('permission:tickets.all_view|tickets.assigned_view')->group(fu
     Route::get('tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
     Route::get('tickets/{ticket}/pdf', [TicketController::class, 'pdf'])->name('tickets.pdf');
     Route::get('tickets/{ticket}/zip', [TicketController::class, 'zip'])->name('tickets.zip');
+    Route::get('tickets/{ticket}/discussion/pdf', [TicketController::class, 'discussionPdf'])->name('tickets.discussion.pdf');
+    Route::get('tickets/{ticket}/discussion/zip', [TicketController::class, 'discussionZip'])->name('tickets.discussion.zip');
 });
 // Commenting needs either tickets.all_view (global - comment on anything
 // the global viewer can see) or tickets.assigned_manage (scoped to this

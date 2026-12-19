@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ApprovalRequest;
 use App\Models\ApprovalRequestComment;
 use App\Models\WorkOrder;
+use App\Services\DiscussionExporter;
 use App\Services\WorkOrderZipExporter;
 use App\Support\Pdf;
 use App\Support\RichText;
@@ -237,5 +238,41 @@ class ApprovalRequestController extends Controller
         $pdf = Pdf::loadView('work-orders.approval-requests.approved-pdf', compact('workOrder', 'approvalRequests'));
 
         return $pdf->download("{$workOrder->work_order_no}-approved-requests.pdf");
+    }
+
+    public function discussionPdf(WorkOrder $workOrder, ApprovalRequest $approvalRequest, DiscussionExporter $exporter)
+    {
+        $this->authorizeAnyPermission('approval_requests.edit');
+
+        abort_unless($approvalRequest->work_order_id === $workOrder->id, 404);
+
+        return response($this->approvalDiscussionPdf($approvalRequest, $exporter), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$approvalRequest->approval_no.'-discussion.pdf"',
+        ]);
+    }
+
+    public function discussionZip(WorkOrder $workOrder, ApprovalRequest $approvalRequest, DiscussionExporter $exporter): BinaryFileResponse
+    {
+        $this->authorizeAnyPermission('approval_requests.edit');
+
+        abort_unless($approvalRequest->work_order_id === $workOrder->id, 404);
+
+        $path = $exporter->zip($this->approvalDiscussionPdf($approvalRequest, $exporter), $approvalRequest->comments);
+
+        return DiscussionExporter::download($path, "{$approvalRequest->approval_no}-discussion.zip");
+    }
+
+    private function approvalDiscussionPdf(ApprovalRequest $approvalRequest, DiscussionExporter $exporter): string
+    {
+        $approvalRequest->load(['workOrder.client', 'comments.user', 'comments.media']);
+
+        return $exporter->pdf("Approval Request {$approvalRequest->approval_no}", [
+            'Approval Request' => $approvalRequest->approval_no.' — '.$approvalRequest->title,
+            'Work Order' => $approvalRequest->workOrder ? $approvalRequest->workOrder->work_order_no.' — '.$approvalRequest->workOrder->title : '—',
+            'Client' => $approvalRequest->workOrder?->client?->name ?? '—',
+            'Status' => Str::title(str_replace('_', ' ', $approvalRequest->status)),
+            'Requested By' => $approvalRequest->raisedByName(),
+        ], $approvalRequest->comments);
     }
 }

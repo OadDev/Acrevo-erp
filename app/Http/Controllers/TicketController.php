@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Models\TicketComment;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\DiscussionExporter;
 use App\Services\WorkOrderZipExporter;
 use App\Support\Pdf;
 use App\Support\RichText;
@@ -274,5 +275,38 @@ class TicketController extends Controller
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
         ])->deleteFileAfterSend();
+    }
+
+    public function discussionPdf(Ticket $ticket, DiscussionExporter $exporter)
+    {
+        $this->authorize('view', $ticket);
+
+        return response($this->ticketDiscussionPdf($ticket, $exporter), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$ticket->ticket_no.'-discussion.pdf"',
+        ]);
+    }
+
+    public function discussionZip(Ticket $ticket, DiscussionExporter $exporter): BinaryFileResponse
+    {
+        $this->authorize('view', $ticket);
+
+        $path = $exporter->zip($this->ticketDiscussionPdf($ticket, $exporter), $ticket->comments);
+
+        return DiscussionExporter::download($path, "{$ticket->ticket_no}-discussion.zip");
+    }
+
+    private function ticketDiscussionPdf(Ticket $ticket, DiscussionExporter $exporter): string
+    {
+        $ticket->load(['workOrder.client', 'comments.user', 'comments.media']);
+
+        return $exporter->pdf("Ticket {$ticket->ticket_no}", [
+            'Ticket' => $ticket->ticket_no.' — '.$ticket->title,
+            'Work Order' => $ticket->workOrder ? $ticket->workOrder->work_order_no.' — '.$ticket->workOrder->title : 'Deleted work order',
+            'Client' => $ticket->workOrder?->client?->name ?? '—',
+            'Status' => Str::title(str_replace('_', ' ', $ticket->status)),
+            'Raised By' => $ticket->raisedByName(),
+            'Raised On' => $ticket->raisedAtIst(),
+        ], $ticket->comments);
     }
 }

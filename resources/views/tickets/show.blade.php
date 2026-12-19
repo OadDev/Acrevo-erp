@@ -76,7 +76,13 @@
             <x-card>
                 <div class="mb-4 flex items-center justify-between gap-2">
                     <h3 class="text-sm font-semibold text-gray-500">Comments</h3>
-                    <x-clear-chat-button :thread="$ticket" />
+                    <div class="flex items-center gap-1">
+                        @if ($ticket->comments->isNotEmpty())
+                            <a href="{{ route('tickets.discussion.pdf', $ticket) }}" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10" title="Download the whole discussion as a PDF" data-discussion-pdf>Discussion PDF</a>
+                            <a href="{{ route('tickets.discussion.zip', $ticket) }}" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10" title="Download every file shared in the discussion" data-discussion-zip>Discussion ZIP</a>
+                        @endif
+                        <x-clear-chat-button :thread="$ticket" />
+                    </div>
                 </div>
                 @can('comment', $ticket)
                     <form method="POST" action="{{ route('tickets.comments.store', $ticket) }}" enctype="multipart/form-data" class="mb-4 space-y-2">
