@@ -94,7 +94,15 @@
                 <div class="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
                     <div class="mb-2 flex items-center justify-between gap-2">
                         <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Discussion</p>
-                        <x-clear-chat-button :thread="$approval" />
+                        <div class="flex items-center gap-1">
+                            @if ($approval->comments->isNotEmpty())
+                                @can('approval_requests.edit')
+                                    <a href="{{ route('work-orders.approval-requests.discussion.pdf', [$workOrder, $approval]) }}" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10" title="Download the whole discussion as a PDF" data-discussion-pdf>Discussion PDF</a>
+                                    <a href="{{ route('work-orders.approval-requests.discussion.zip', [$workOrder, $approval]) }}" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10" title="Download every file shared in the discussion" data-discussion-zip>Discussion ZIP</a>
+                                @endcan
+                            @endif
+                            <x-clear-chat-button :thread="$approval" />
+                        </div>
                     </div>
                     <div class="space-y-2">
                         @forelse ($approval->comments as $comment)

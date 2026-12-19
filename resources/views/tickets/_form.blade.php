@@ -75,11 +75,9 @@
                             <x-icon name="file-text" class="h-4 w-4 shrink-0 text-gray-400" />
                             <span class="truncate text-gray-700 dark:text-gray-300">{{ $file->file_name }}</span>
                         </a>
-                        <form method="POST" action="{{ route('tickets.media.destroy', [$ticket, $file]) }}" onsubmit="return confirm('Remove this file?')">
-                            @csrf
-                            @method('DELETE')
-                            <button class="shrink-0 text-xs font-medium text-rose-600 hover:underline">Remove</button>
-                        </form>
+                        {{-- The remove form itself sits after the ticket form (see edit.blade.php):
+                             a form nested inside another breaks both in the browser. --}}
+                        <button type="submit" form="remove-ticket-file-{{ $file->id }}" onclick="return confirm('Remove this file?')" class="shrink-0 text-xs font-medium text-rose-600 hover:underline">Remove</button>
                     </div>
                 @endforeach
             </div>

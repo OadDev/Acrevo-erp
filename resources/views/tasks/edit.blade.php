@@ -49,11 +49,7 @@
                                         <x-icon name="file-text" class="h-4 w-4 shrink-0 text-gray-400" />
                                         <span class="truncate text-gray-700 dark:text-gray-300">{{ $file->file_name }}</span>
                                     </a>
-                                    <form method="POST" action="{{ route('tasks.media.destroy', [$task, $file]) }}" onsubmit="return confirm('Remove this attachment?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="shrink-0 text-xs font-medium text-rose-600 hover:underline">Remove</button>
-                                    </form>
+                                    <button type="submit" form="remove-task-file-{{ $file->id }}" onclick="return confirm('Remove this attachment?')" class="shrink-0 text-xs font-medium text-rose-600 hover:underline">Remove</button>
                                 </div>
                             @endforeach
                         </div>
@@ -66,5 +62,13 @@
                 <x-primary-button>Save Changes</x-primary-button>
             </div>
         </form>
+
+        {{-- Kept outside the form above: a form nested inside another breaks both. --}}
+        @foreach ($task->getMedia('attachments') as $file)
+            <form id="remove-task-file-{{ $file->id }}" method="POST" action="{{ route('tasks.media.destroy', [$task, $file]) }}" class="hidden">
+                @csrf
+                @method('DELETE')
+            </form>
+        @endforeach
     </x-card>
 </x-app-layout>

@@ -110,11 +110,7 @@
                                             <x-icon name="file-text" class="h-4 w-4 shrink-0 text-gray-400" />
                                             <span class="truncate text-gray-700 dark:text-gray-300">{{ $file->file_name }}</span>
                                         </a>
-                                        <form method="POST" action="{{ route('subcontractors.media.destroy', [$subcontractor, $file]) }}" onsubmit="return confirm('Remove this file?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="shrink-0 text-xs font-medium text-rose-600 hover:underline">Remove</button>
-                                        </form>
+                                        <button type="submit" form="remove-subcontractor-file-{{ $file->id }}" onclick="return confirm('Remove this file?')" class="shrink-0 text-xs font-medium text-rose-600 hover:underline">Remove</button>
                                     </div>
                                 @endforeach
                             </div>
@@ -125,6 +121,14 @@
                         <x-primary-button>Save Details</x-primary-button>
                     </div>
                 </form>
+
+                {{-- Kept outside the form above: a form nested inside another breaks both. --}}
+                @foreach (($profile?->media ?? []) as $file)
+                    <form id="remove-subcontractor-file-{{ $file->id }}" method="POST" action="{{ route('subcontractors.media.destroy', [$subcontractor, $file]) }}" class="hidden">
+                        @csrf
+                        @method('DELETE')
+                    </form>
+                @endforeach
             @else
                 @php($profile = $subcontractor->subcontractorProfile)
                 <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
