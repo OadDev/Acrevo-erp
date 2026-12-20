@@ -237,6 +237,10 @@ class DiscussionDownloadTest extends TestCase
             $this->assertNotEmpty(array_filter($entries, fn ($e) => str_ends_with($e, '/'.$file)), "{$section} ZIP is missing {$file}");
         }
 
+        // The Discussion tab shows once, even though it's also a download option.
+        $tabBar = $this->actingAs($this->admin)->get("/work-orders/{$this->workOrder->id}")->getContent();
+        $this->assertSame(1, substr_count($tabBar, "@click=\"tab = 'discussion'\""));
+
         // The WO page offers a ZIP for those sections now that they hold files.
         $page = $this->actingAs($this->admin)->get("/work-orders/{$this->workOrder->id}")->assertOk();
         foreach (['tickets', 'approvals', 'discussion'] as $section) {

@@ -75,7 +75,9 @@
 
     <div x-data="{ tab: '{{ $initialTab }}' }">
         <div class="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-800">
-            @foreach ($tabs as $key => $label)
+            {{-- Discussion is in $tabs only so it can be downloaded from the
+                 PDF/ZIP menu; its tab button is the fixed one after this loop. --}}
+            @foreach (\Illuminate\Support\Arr::except($tabs, 'discussion') as $key => $label)
                 <button
                     @click="tab = '{{ $key }}'"
                     :class="tab === '{{ $key }}' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'"
