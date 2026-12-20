@@ -78,11 +78,23 @@ class WorkOrderZipExporter
                 foreach ($workOrder->approvalRequests as $approval) {
                     $this->addCollection($zip, $approval->getMedia('attachment'), "{$prefix}Approval Attachments");
                 }
+                foreach ($workOrder->approvalRequests as $approval) {
+                    $this->addComments($zip, $approval->comments, "{$prefix}Approval Attachments/".$this->safeName("{$approval->approval_no} Discussion"));
+                }
                 break;
 
             case 'tickets':
                 foreach ($workOrder->tickets as $ticket) {
                     $this->addCollection($zip, $ticket->getMedia('attachments'), "{$prefix}Ticket Attachments");
+                }
+                foreach ($workOrder->tickets as $ticket) {
+                    $this->addComments($zip, $ticket->comments, "{$prefix}Ticket Attachments/".$this->safeName("{$ticket->ticket_no} Comments"));
+                }
+                break;
+
+            case 'discussion':
+                if ($workOrder->discussion) {
+                    $this->addComments($zip, $workOrder->discussion->messages, "{$prefix}Discussion Attachments");
                 }
                 break;
         }
@@ -95,6 +107,7 @@ class WorkOrderZipExporter
     public function addApprovalRequest(ZipArchive $zip, ApprovalRequest $approvalRequest): void
     {
         $this->addCollection($zip, $approvalRequest->getMedia('attachment'), 'Attachments');
+        $this->addComments($zip, $approvalRequest->comments, 'Discussion Attachments');
     }
 
     /**
@@ -104,6 +117,33 @@ class WorkOrderZipExporter
     public function addTicket(ZipArchive $zip, Ticket $ticket): void
     {
         $this->addCollection($zip, $ticket->getMedia('attachments'), 'Attachments');
+        $this->addComments($zip, $ticket->comments, 'Discussion Attachments');
+    }
+
+    /**
+     * Adds every file attached to a comment / discussion history, one
+     * sub-folder per comment named "001 - 18-Dec-2026 09.15 AM - Author",
+     * so each file stays next to who shared it and when. Comments without
+     * files add nothing.
+     */
+    public function addComments(ZipArchive $zip, $comments, string $folder): void
+    {
+        foreach ($comments->values() as $index => $comment) {
+            $files = $comment->getMedia('attachments');
+
+            if ($files->isEmpty()) {
+                continue;
+            }
+
+            $commentFolder = $this->safeName(sprintf(
+                '%03d - %s - %s',
+                $index + 1,
+                $comment->created_at->timezone('Asia/Kolkata')->format('d-M-Y h.i A'),
+                DiscussionExporter::authorName($comment),
+            ));
+
+            $this->addCollection($zip, $files, "{$folder}/{$commentFolder}");
+        }
     }
 
     public function safeName(string $name): string
@@ -125,7 +165,7 @@ class WorkOrderZipExporter
                 continue;
             }
 
-            $name = $this->uniqueName($media->file_name, $usedNames);
+            $name = $this->uniqueName($this->safeName($media->file_name), $usedNames);
             $usedNames[] = $name;
             $zip->addFile($path, "{$folder}/{$name}");
         }

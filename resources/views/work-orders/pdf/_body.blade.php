@@ -486,27 +486,31 @@
             </tbody>
         </table>
         @foreach ($workOrder->approvalRequests as $approval)
-            @if ($approval->description || $approval->response_note)
-                <div style="margin-top:4px;">
-                    <strong>{{ $approval->approval_no }}</strong>
+            <div style="margin-top:12px; page-break-inside:avoid;">
+                <p style="margin:0 0 4px;"><strong>{{ $approval->approval_no }} — {{ $approval->title }}</strong></p>
+                <table>
+                    <tr><th style="width:25%;">Raised By</th><td>{{ $approval->raisedByName() }}</td></tr>
+                    <tr><th>Sent To</th><td>{{ $approval->sentToName() }}</td></tr>
+                    <tr><th>Request Date</th><td>{{ $approval->requestedAtIst() }}</td></tr>
+                    <tr><th>Status</th><td>{{ Str::title($approval->status) }}</td></tr>
                     @if ($approval->description)
-                        <div class="rich-text-content">{!! $approval->description !!}</div>
+                        <tr><th>Details</th><td><div class="rich-text-content">{!! $approval->description !!}</div></td></tr>
                     @endif
-                    @if ($approval->response_note)
-                        <span class="muted">Response ({{ Str::title($approval->status) }} by {{ $approval->respondedBy?->name ?? '—' }}): {{ $approval->response_note }}</span>
+                    @foreach ($approval->getMedia('attachment') as $attachment)
+                        <tr><th>Attachment</th><td>@include('work-orders.pdf._media', ['media' => $attachment, 'label' => $attachment->file_name])</td></tr>
+                    @endforeach
+                    @if ($approval->status !== 'pending')
+                        <tr><th>Responded By</th><td>{{ $approval->respondedBy?->name ?? '—' }}</td></tr>
+                        <tr><th>Response Date</th><td>{{ $approval->respondedAtIst() ?? '—' }}</td></tr>
+                        @if ($approval->response_note)
+                            <tr><th>Response Note</th><td>{{ $approval->response_note }}</td></tr>
+                        @endif
                     @endif
-                </div>
-            @endif
+                </table>
+            </div>
+            <p style="margin:8px 0 2px;"><strong>Discussion — {{ $approval->approval_no }}</strong></p>
+            @include('work-orders.pdf._comments', ['comments' => $approval->comments])
         @endforeach
-        @php $approvalAttachments = $workOrder->approvalRequests->filter(fn ($a) => $a->getMedia('attachment')->isNotEmpty()); @endphp
-        @if ($approvalAttachments->isNotEmpty())
-            <p style="margin-top:8px;"><strong>Attachments</strong></p>
-            @foreach ($approvalAttachments as $approval)
-                @foreach ($approval->getMedia('attachment') as $attachment)
-                    @include('work-orders.pdf._media', ['media' => $attachment, 'label' => 'Approval Requests — '.$approval->approval_no.' — '.$approval->title])
-                @endforeach
-            @endforeach
-        @endif
     @else
         <p class="empty">No approval requests yet.</p>
     @endif
@@ -532,23 +536,44 @@
             </tbody>
         </table>
         @foreach ($workOrder->tickets as $ticket)
-            @if ($ticket->description)
-                <div style="margin-top:4px;">
-                    <strong>{{ $ticket->ticket_no }}</strong>
-                    <div class="rich-text-content">{!! $ticket->description !!}</div>
-                </div>
-            @endif
+            <div style="margin-top:12px; page-break-inside:avoid;">
+                <p style="margin:0 0 4px;"><strong>{{ $ticket->ticket_no }} — {{ $ticket->title }}</strong></p>
+                <table>
+                    <tr><th style="width:25%;">Type</th><td>{{ Str::title(str_replace('_', ' ', $ticket->type)) }}</td></tr>
+                    <tr><th>Priority</th><td>{{ Str::title($ticket->priority) }}</td></tr>
+                    <tr><th>Status</th><td>{{ Str::title(str_replace('_', ' ', $ticket->status)) }}</td></tr>
+                    <tr><th>Department</th><td>{{ $ticket->department?->name ?? '—' }}</td></tr>
+                    <tr><th>Assigned To</th><td>{{ $ticket->assignedTo?->name ?? '—' }}</td></tr>
+                    <tr><th>Raised By</th><td>{{ $ticket->raisedByName() }}</td></tr>
+                    <tr><th>Raised On</th><td>{{ $ticket->raisedAtIst() }}</td></tr>
+                    <tr><th>Due Date</th><td>{{ optional($ticket->due_date)->format('d M Y') ?? '—' }}</td></tr>
+                    @if ($ticket->resolved_at)
+                        <tr><th>Resolved On</th><td>{{ $ticket->resolved_at->timezone('Asia/Kolkata')->format('d-M-Y, h:i A') }} IST</td></tr>
+                    @endif
+                    @if ($ticket->closed_at)
+                        <tr><th>Closed On</th><td>{{ $ticket->closed_at->timezone('Asia/Kolkata')->format('d-M-Y, h:i A') }} IST</td></tr>
+                    @endif
+                    @if ($ticket->description)
+                        <tr><th>Description</th><td><div class="rich-text-content">{!! $ticket->description !!}</div></td></tr>
+                    @endif
+                    @foreach ($ticket->getMedia('attachments') as $attachment)
+                        <tr><th>Attachment</th><td>@include('work-orders.pdf._media', ['media' => $attachment, 'label' => $attachment->file_name])</td></tr>
+                    @endforeach
+                </table>
+            </div>
+            <p style="margin:8px 0 2px;"><strong>Comments — {{ $ticket->ticket_no }}</strong></p>
+            @include('work-orders.pdf._comments', ['comments' => $ticket->comments])
         @endforeach
-        @php $ticketAttachments = $workOrder->tickets->filter(fn ($t) => $t->getMedia('attachments')->isNotEmpty()); @endphp
-        @if ($ticketAttachments->isNotEmpty())
-            <p style="margin-top:8px;"><strong>Attachments</strong></p>
-            @foreach ($ticketAttachments as $ticket)
-                @foreach ($ticket->getMedia('attachments') as $attachment)
-                    @include('work-orders.pdf._media', ['media' => $attachment, 'label' => 'Tickets — '.$ticket->ticket_no.' — '.$ticket->title])
-                @endforeach
-            @endforeach
-        @endif
     @else
         <p class="empty">No tickets raised.</p>
     @endif
+@endif
+
+@if (in_array('discussion', $sections, true))
+    <h2 class="section-title">{{ $sectionLabels['discussion'] }}</h2>
+    @include('work-orders.pdf._comments', [
+        'comments' => $workOrder->discussion?->messages ?? collect(),
+        'textField' => 'body',
+        'emptyText' => 'No discussion messages yet.',
+    ])
 @endif

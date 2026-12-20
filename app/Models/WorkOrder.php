@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\LogOptions;
@@ -270,6 +271,15 @@ class WorkOrder extends Model implements HasMedia
         return $this->hasMany(Ticket::class);
     }
 
+    /**
+     * The Discussion tab's conversation (one per work order, created the
+     * first time someone opens the tab).
+     */
+    public function discussion(): MorphOne
+    {
+        return $this->morphOne(Conversation::class, 'subject')->where('type', 'discussion');
+    }
+
     public function approvalRequests(): HasMany
     {
         return $this->hasMany(ApprovalRequest::class)->latest();
@@ -306,8 +316,11 @@ class WorkOrder extends Model implements HasMedia
             ),
             'ledger' => $this->ledgers->contains(fn (Ledger $entry) => $entry->getMedia('bill')->isNotEmpty()),
             'company-ledger' => $this->companyLedgers->contains(fn (CompanyLedger $entry) => $entry->getMedia('bill')->isNotEmpty()),
-            'approvals' => $this->approvalRequests->contains(fn (ApprovalRequest $approval) => $approval->getMedia('attachment')->isNotEmpty()),
-            'tickets' => $this->tickets->contains(fn (Ticket $ticket) => $ticket->getMedia('attachments')->isNotEmpty()),
+            'approvals' => $this->approvalRequests->contains(fn (ApprovalRequest $approval) => $approval->getMedia('attachment')->isNotEmpty()
+                || $approval->comments->contains(fn ($comment) => $comment->getMedia('attachments')->isNotEmpty())),
+            'tickets' => $this->tickets->contains(fn (Ticket $ticket) => $ticket->getMedia('attachments')->isNotEmpty()
+                || $ticket->comments->contains(fn ($comment) => $comment->getMedia('attachments')->isNotEmpty())),
+            'discussion' => (bool) $this->discussion?->messages->contains(fn ($message) => $message->getMedia('attachments')->isNotEmpty()),
             default => false,
         };
     }

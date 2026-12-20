@@ -44,32 +44,7 @@ class DiscussionExporter
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $zip->addFromString('Discussion.pdf', $pdf);
 
-        foreach ($comments->values() as $index => $comment) {
-            $files = $comment->getMedia('attachments')->filter(fn ($media) => is_file($media->getPath()));
-
-            if ($files->isEmpty()) {
-                continue;
-            }
-
-            $folder = $this->zipExporter->safeName(sprintf(
-                '%03d - %s - %s',
-                $index + 1,
-                $comment->created_at->timezone('Asia/Kolkata')->format('d-M-Y h.i A'),
-                self::authorName($comment, $clientLabel),
-            ));
-
-            $used = [];
-            foreach ($files as $media) {
-                $name = $this->zipExporter->safeName($media->file_name);
-                $base = pathinfo($name, PATHINFO_FILENAME);
-                $extension = pathinfo($name, PATHINFO_EXTENSION);
-                for ($i = 1; in_array($name, $used, true); $i++) {
-                    $name = $extension !== '' ? "{$base} ({$i}).{$extension}" : "{$base} ({$i})";
-                }
-                $used[] = $name;
-                $zip->addFile($media->getPath(), "Discussion Attachments/{$folder}/{$name}");
-            }
-        }
+        $this->zipExporter->addComments($zip, $comments, 'Discussion Attachments');
 
         $zip->close();
 

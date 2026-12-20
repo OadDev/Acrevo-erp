@@ -26,6 +26,7 @@ class WorkOrderPdfSections
         'qc' => 'QC',
         'approvals' => 'Approval Requests',
         'tickets' => 'Tickets',
+        'discussion' => 'Discussion',
     ];
 
     /**

@@ -31,26 +31,6 @@
     </table>
 
     <h2 class="doc-subtitle">Discussion</h2>
-    @forelse ($comments->values() as $index => $comment)
-        <div class="comment">
-            <p class="meta">
-                #{{ $index + 1 }} &middot;
-                <strong>{{ \App\Services\DiscussionExporter::authorName($comment, $clientLabel) }}</strong> &middot;
-                {{ $comment->created_at->timezone('Asia/Kolkata')->format('d-M-Y') }} at {{ $comment->created_at->timezone('Asia/Kolkata')->format('h:i A') }} IST
-                @if ($comment->is_internal ?? false)
-                    <span class="tag">Internal note</span>
-                @endif
-            </p>
-            <p class="text">{{ $comment->comment }}</p>
-            @foreach ($comment->getMedia('attachments') as $attachment)
-                @include('work-orders.pdf._media', ['media' => $attachment, 'label' => 'Attachment'])
-            @endforeach
-            @if ($comment->edited_at)
-                <p class="muted" style="font-size:10px;">Edited {{ $comment->edited_at->timezone('Asia/Kolkata')->format('d-M-Y, h:i A') }} IST</p>
-            @endif
-        </div>
-    @empty
-        <p class="muted">No comments yet.</p>
-    @endforelse
+    @include('work-orders.pdf._comments', ['comments' => $comments, 'clientLabel' => $clientLabel])
 </body>
 </html>
