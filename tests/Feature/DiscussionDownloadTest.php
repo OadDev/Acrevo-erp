@@ -163,4 +163,98 @@ class DiscussionDownloadTest extends TestCase
         $this->actingAs($outsider)->get("/work-orders/{$this->workOrder->id}/approval-requests/{$approval->id}/discussion/pdf")->assertForbidden();
         $this->actingAs($outsider)->get("/work-orders/{$this->workOrder->id}/approval-requests/{$approval->id}/discussion/zip")->assertForbidden();
     }
+
+    private function seedWorkOrderThreads(): array
+    {
+        $this->actingAs($this->admin)->post('/tickets', [
+            'work_order_id' => $this->workOrder->id, 'type' => 'quality', 'priority' => 'high', 'title' => 'Cracked tile',
+            'description' => '<p>Tile cracked near door</p>', 'files' => [UploadedFile::fake()->image('ticket-own.jpg')],
+        ])->assertRedirect();
+        $ticket = Ticket::where('title', 'Cracked tile')->firstOrFail();
+        $this->actingAs($this->admin)->post("/tickets/{$ticket->id}/comments", [
+            'comment' => 'Ticket reply with photo', 'files' => [UploadedFile::fake()->image('ticket-comment.jpg')],
+        ])->assertRedirect();
+
+        $approval = ApprovalRequest::create([
+            'work_order_id' => $this->workOrder->id, 'title' => 'Paint color', 'description' => '<p>Choose a shade</p>',
+            'direction' => 'company_to_client', 'requested_by' => $this->admin->id, 'status' => 'pending',
+        ]);
+        $this->actingAs($this->admin)->post("/work-orders/{$this->workOrder->id}/approval-requests/{$approval->id}/comments", [
+            'comment' => 'Approval reply with video', 'files' => [UploadedFile::fake()->create('approval-comment.mp4', 10, 'video/mp4')],
+        ])->assertRedirect();
+
+        $discussion = app(\App\Services\ConversationService::class)->discussionFor($this->workOrder, $this->admin);
+        $message = $discussion->messages()->create(['user_id' => $this->admin->id, 'body' => 'WO discussion note']);
+        $message->addMedia(UploadedFile::fake()->create('site-plan.pdf', 10, 'application/pdf'))->toMediaCollection('attachments');
+
+        return [$ticket, $approval];
+    }
+
+    public function test_work_order_pdf_includes_full_ticket_and_approval_details_with_every_comment(): void
+    {
+        [$ticket, $approval] = $this->seedWorkOrderThreads();
+
+        $this->actingAs($this->admin)->get("/work-orders/{$this->workOrder->id}/pdf")->assertOk();
+        foreach (['tickets', 'approvals', 'discussion'] as $section) {
+            $this->actingAs($this->admin)->get("/work-orders/{$this->workOrder->id}/pdf/{$section}")->assertOk();
+        }
+
+        $workOrder = WorkOrder::find($this->workOrder->id);
+        (new class { use \App\Http\Controllers\Concerns\LoadsWorkOrderPdfRelations { loadWorkOrderPdfRelations as public; } })->loadWorkOrderPdfRelations($workOrder);
+        $html = view('work-orders.pdf.full', ['workOrder' => $workOrder, 'sections' => ['tickets', 'approvals', 'discussion']])->render();
+
+        // Ticket: full details, own file, and its comments with author and time.
+        $this->assertStringContainsString('Tile cracked near door', $html);
+        $this->assertStringContainsString('ticket-own.jpg', $html);
+        $this->assertStringContainsString('Ticket reply with photo', $html);
+        $this->assertStringContainsString('ticket-comment.jpg', $html);
+        // Approval request: details and its discussion.
+        $this->assertStringContainsString('Choose a shade', $html);
+        $this->assertStringContainsString('Approval reply with video', $html);
+        $this->assertStringContainsString('approval-comment.mp4', $html);
+        // WO Discussion tab.
+        $this->assertStringContainsString('WO discussion note', $html);
+        $this->assertStringContainsString('site-plan.pdf', $html);
+        $this->assertStringContainsString('Asha Admin', $html);
+        $this->assertMatchesRegularExpression('/\d{2}-[A-Z][a-z]{2}-\d{4} at \d{2}:\d{2} [AP]M IST/', $html);
+    }
+
+    public function test_work_order_zips_include_every_comment_and_discussion_attachment(): void
+    {
+        [$ticket, $approval] = $this->seedWorkOrderThreads();
+
+        $full = $this->zipEntries($this->actingAs($this->admin)->get("/work-orders/{$this->workOrder->id}/zip")->assertOk()->baseResponse->getFile()->getPathname());
+        $joined = implode("\n", $full);
+        $this->assertContains('WO Details.pdf', $full);
+        $this->assertContains('Ticket Attachments/ticket-own.jpg', $full);
+        $this->assertMatchesRegularExpression("#^Ticket Attachments/{$ticket->ticket_no} Comments/001 - .+ - Asha Admin/ticket-comment\.jpg$#m", $joined);
+        $this->assertMatchesRegularExpression("#^Approval Attachments/{$approval->approval_no} Discussion/001 - .+ - Asha Admin/approval-comment\.mp4$#m", $joined);
+        $this->assertMatchesRegularExpression('#^Discussion Attachments/001 - .+ - Asha Admin/site-plan\.pdf$#m', $joined);
+
+        // Each section's own ZIP button.
+        foreach (['tickets' => 'ticket-comment.jpg', 'approvals' => 'approval-comment.mp4', 'discussion' => 'site-plan.pdf'] as $section => $file) {
+            $entries = $this->zipEntries($this->actingAs($this->admin)->get("/work-orders/{$this->workOrder->id}/zip/{$section}")->assertOk()->baseResponse->getFile()->getPathname());
+            $this->assertNotEmpty(array_filter($entries, fn ($e) => str_ends_with($e, '/'.$file)), "{$section} ZIP is missing {$file}");
+        }
+
+        // The WO page offers a ZIP for those sections now that they hold files.
+        $page = $this->actingAs($this->admin)->get("/work-orders/{$this->workOrder->id}")->assertOk();
+        foreach (['tickets', 'approvals', 'discussion'] as $section) {
+            $page->assertSee(route('work-orders.zip.section', [$this->workOrder, $section]), false);
+        }
+    }
+
+    public function test_ticket_and_approval_zips_carry_their_details_pdf_and_comment_files(): void
+    {
+        [$ticket, $approval] = $this->seedWorkOrderThreads();
+
+        $ticketZip = $this->zipEntries($this->actingAs($this->admin)->get("/tickets/{$ticket->id}/zip")->assertOk()->baseResponse->getFile()->getPathname());
+        $this->assertContains("{$ticket->ticket_no}.pdf", $ticketZip);
+        $this->assertContains('Attachments/ticket-own.jpg', $ticketZip);
+        $this->assertMatchesRegularExpression('#^Discussion Attachments/001 - .+ - Asha Admin/ticket-comment\.jpg$#m', implode("\n", $ticketZip));
+
+        $approvalZip = $this->zipEntries($this->actingAs($this->admin)->get("/work-orders/{$this->workOrder->id}/approval-requests/{$approval->id}/zip")->assertOk()->baseResponse->getFile()->getPathname());
+        $this->assertContains("{$approval->approval_no}.pdf", $approvalZip);
+        $this->assertMatchesRegularExpression('#^Discussion Attachments/001 - .+ - Asha Admin/approval-comment\.mp4$#m', implode("\n", $approvalZip));
+    }
 }

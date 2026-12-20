@@ -199,7 +199,7 @@ class ApprovalRequestController extends Controller
 
         abort_unless($approvalRequest->work_order_id === $workOrder->id, 404);
 
-        $approvalRequest->load(['workOrder.client', 'requestedBy', 'requestedByClient', 'respondedBy', 'media']);
+        $approvalRequest->load(['workOrder.client', 'requestedBy', 'requestedByClient', 'respondedBy', 'media', 'comments.user', 'comments.media']);
 
         $pdf = Pdf::loadView('work-orders.approval-requests.pdf', compact('approvalRequest'));
 
@@ -216,6 +216,10 @@ class ApprovalRequestController extends Controller
 
         $zip = new ZipArchive;
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        // The request's full details and discussion ride along with its
+        // files, so the ZIP stands on its own as a record.
+        $approvalRequest->load(['workOrder.client', 'requestedBy', 'requestedByClient', 'respondedBy', 'media', 'comments.user', 'comments.media']);
+        $zip->addFromString("{$exporter->safeName($approvalRequest->approval_no)}.pdf", Pdf::loadView('work-orders.approval-requests.pdf', compact('approvalRequest'))->output());
         $exporter->addApprovalRequest($zip, $approvalRequest);
         $zip->close();
 

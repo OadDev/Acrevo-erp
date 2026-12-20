@@ -45,5 +45,8 @@
             @endif
         @endif
     </table>
+
+    <h2 style="font-size:14px; margin-top:20px; margin-bottom:4px; color:#374151;">Discussion</h2>
+    @include('work-orders.pdf._comments', ['comments' => $approvalRequest->comments])
 </body>
 </html>

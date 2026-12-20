@@ -27,6 +27,12 @@ trait LoadsWorkOrderPdfRelations
             'children', 'parent', 'clientReviews',
             'media',
             'approvalRequests.requestedBy', 'approvalRequests.requestedByClient', 'approvalRequests.respondedBy', 'approvalRequests.media', 'approvalRequests.workOrder.client',
+            // Each ticket's / approval request's full comment history and
+            // the WO Discussion tab, so the PDF and ZIP carry every comment
+            // and every file shared in them.
+            'tickets.comments.user', 'tickets.comments.media',
+            'approvalRequests.comments.user', 'approvalRequests.comments.media',
+            'discussion.messages.user', 'discussion.messages.media',
         ]);
     }
 }

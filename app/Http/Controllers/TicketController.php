@@ -268,6 +268,10 @@ class TicketController extends Controller
 
         $zip = new ZipArchive;
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        // The ticket's full details and comment history ride along with
+        // its files, so the ZIP stands on its own as a record.
+        $ticket->load(['workOrder.client', 'raisedBy', 'raisedByClient', 'assignedTo', 'department', 'comments.user', 'comments.media', 'media']);
+        $zip->addFromString("{$exporter->safeName($ticket->ticket_no)}.pdf", Pdf::loadView('tickets.pdf', compact('ticket'))->output());
         $exporter->addTicket($zip, $ticket);
         $zip->close();
 
