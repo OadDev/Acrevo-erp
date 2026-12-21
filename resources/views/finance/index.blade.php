@@ -59,8 +59,10 @@
                                         <td class="px-4 py-2 text-right text-rose-600">₹{{ number_format($invoice->balanceDue(), 2) }}</td>
                                         <td class="px-4 py-2"><x-badge :status="$invoice->status" /></td>
                                         <td class="whitespace-nowrap px-4 py-2">
+                                            @can('finance.edit')
                                             <button type="button" @click="editInvoice === {{ $invoice->id }} ? editInvoice = null : editInvoice = {{ $invoice->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Update Status</button>
-                                            @can('work_orders.cancel')
+                                            @endcan
+                                            @can('finance.remove')
                                                 <form method="POST" action="{{ route('finance.invoices.destroy', $invoice) }}" onsubmit="return confirm('Remove this invoice? This cannot be undone.')" class="inline">
                                                     @csrf
                                                     @method('DELETE')
@@ -69,6 +71,7 @@
                                             @endcan
                                         </td>
                                     </tr>
+                                    @can('finance.edit')
                                     <tr x-show="editInvoice === {{ $invoice->id }}" x-cloak>
                                         <td colspan="8" class="bg-gray-50 px-4 py-3 dark:bg-gray-900">
                                             <form method="POST" action="{{ route('finance.invoices.status', $invoice) }}" class="flex flex-wrap items-center gap-2">
@@ -83,6 +86,7 @@
                                             </form>
                                         </td>
                                     </tr>
+                                    @endcan
                                 @empty
                                     <tr><td colspan="8" class="px-4 py-6 text-center text-gray-400">No invoices yet.</td></tr>
                                 @endforelse
@@ -90,6 +94,7 @@
                         </table>
                     </div>
                 </x-card>
+                @can('finance.create')
                 <x-card>
                     <h3 class="mb-3 text-sm font-semibold text-gray-500">New Invoice</h3>
                     @if ($clientUsers->isEmpty())
@@ -120,6 +125,7 @@
                         </form>
                     @endif
                 </x-card>
+                @endcan
             </div>
         </div>
 
@@ -171,14 +177,19 @@
                                         <td class="px-4 py-2 text-gray-500">{{ Str::title(str_replace('_',' ',$payment->mode)) }}</td>
                                         <td class="px-4 py-2 text-right font-medium text-emerald-600">₹{{ number_format($payment->amount, 2) }}</td>
                                         <td class="whitespace-nowrap px-4 py-2">
+                                            @can('finance.edit')
                                             <button type="button" @click="editPayment === {{ $payment->id }} ? editPayment = null : editPayment = {{ $payment->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
+                                            @endcan
+                                            @can('finance.remove')
                                             <form method="POST" action="{{ route('finance.payments.destroy', $payment) }}" onsubmit="return confirm('Remove this payment?')" class="inline">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button class="ml-2 text-xs font-medium text-rose-600 hover:underline">Delete</button>
                                             </form>
+                                            @endcan
                                         </td>
                                     </tr>
+                                    @can('finance.edit')
                                     <tr x-show="editPayment === {{ $payment->id }}" x-cloak>
                                         <td colspan="7" class="bg-gray-50 px-4 py-3 dark:bg-gray-900">
                                             <form method="POST" action="{{ route('finance.payments.update', $payment) }}" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -209,6 +220,7 @@
                                             </form>
                                         </td>
                                     </tr>
+                                    @endcan
                                 @empty
                                     <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400">No payments match this filter.</td></tr>
                                 @endforelse
@@ -217,6 +229,7 @@
                     </div>
                     <div class="p-4">{{ $payments->appends(request()->query())->links() }}</div>
                 </x-card>
+                @can('finance.create')
                 <x-card>
                     <h3 class="mb-3 text-sm font-semibold text-gray-500">Record Payment</h3>
                     <form method="POST" action="{{ route('finance.payments.store') }}" class="space-y-2">
@@ -246,6 +259,7 @@
                         <x-primary-button class="w-full justify-center">Record Payment</x-primary-button>
                     </form>
                 </x-card>
+                @endcan
             </div>
         </div>
 
@@ -301,14 +315,19 @@
                                         <td class="px-4 py-2 text-right font-medium text-rose-600">₹{{ number_format($vp->amount, 2) }}</td>
                                         <td class="px-4 py-2 text-gray-500">{{ $vp->remark ?? '—' }}</td>
                                         <td class="whitespace-nowrap px-4 py-2">
+                                            @can('finance.edit')
                                             <button type="button" @click="editVendor === {{ $vp->id }} ? editVendor = null : editVendor = {{ $vp->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
+                                            @endcan
+                                            @can('finance.remove')
                                             <form method="POST" action="{{ route('finance.vendor-payments.destroy', $vp) }}" onsubmit="return confirm('Remove this sub-contractor payment?')" class="inline">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button class="ml-2 text-xs font-medium text-rose-600 hover:underline">Delete</button>
                                             </form>
+                                            @endcan
                                         </td>
                                     </tr>
+                                    @can('finance.edit')
                                     <tr x-show="editVendor === {{ $vp->id }}" x-cloak>
                                         <td colspan="7" class="bg-gray-50 px-4 py-3 dark:bg-gray-900">
                                             <form method="POST" action="{{ route('finance.vendor-payments.update', $vp) }}" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -337,6 +356,7 @@
                                             </form>
                                         </td>
                                     </tr>
+                                    @endcan
                                 @empty
                                     <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400">No sub-contractor payments match this filter.</td></tr>
                                 @endforelse
@@ -345,6 +365,7 @@
                     </div>
                     <div class="p-4">{{ $vendorPaymentEntries->appends(request()->query())->links() }}</div>
                 </x-card>
+                @can('finance.create')
                 <x-card>
                     <h3 class="mb-3 text-sm font-semibold text-gray-500">Record Sub Contractor Payment</h3>
                     @if ($subContractors->isEmpty())
@@ -376,6 +397,7 @@
                         </form>
                     @endif
                 </x-card>
+                @endcan
             </div>
         </div>
 
@@ -461,14 +483,19 @@
                                     </td>
                                     <td class="px-4 py-2 text-gray-500">{{ $expense->remark ?? '—' }}</td>
                                     <td class="whitespace-nowrap px-4 py-2">
+                                        @can('finance.edit')
                                         <button type="button" @click="editExpense === {{ $expense->id }} ? editExpense = null : editExpense = {{ $expense->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
+                                        @endcan
+                                        @can('finance.remove')
                                         <form method="POST" action="{{ route('finance.expenses.destroy', $expense) }}" onsubmit="return confirm('Remove this expense? Balances will be recalculated.')" class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button class="ml-2 text-xs font-medium text-rose-600 hover:underline">Delete</button>
                                         </form>
+                                        @endcan
                                     </td>
                                 </tr>
+                                @can('finance.edit')
                                 <tr x-show="editExpense === {{ $expense->id }}" x-cloak>
                                     <td colspan="12" class="bg-gray-50 px-4 py-3 dark:bg-gray-900">
                                         <form method="POST" action="{{ route('finance.expenses.update', $expense) }}" enctype="multipart/form-data" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -501,6 +528,7 @@
                                         </form>
                                     </td>
                                 </tr>
+                                @endcan
                             @empty
                                 <tr><td colspan="12" class="px-4 py-6 text-center text-gray-400">No expenses match this filter.</td></tr>
                             @endforelse
@@ -508,6 +536,7 @@
                     </table>
                 </div>
                 <div class="px-4">{{ $recentExpenses->appends(request()->query())->links() }}</div>
+                @can('finance.create')
                 @if ($ledgerCategories->isEmpty())
                     <p class="border-t border-gray-100 p-4 text-sm text-gray-400 dark:border-gray-800">No categories yet - add one in the Category List tab first.</p>
                 @else
@@ -539,6 +568,7 @@
                         <x-primary-button class="col-span-2 justify-center sm:col-span-4">Add Expense</x-primary-button>
                     </form>
                 @endif
+                @endcan
             </x-card>
         </div>
 

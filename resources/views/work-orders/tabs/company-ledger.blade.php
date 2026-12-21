@@ -10,7 +10,7 @@
 @endphp
 
 <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-    Visible to Finance and Admin only. This tracks the company's own expenses against this work order, separate from the Site Ledger.
+    Visible only to people given the Company Ledger permission (Admin and Finance by default). This tracks the company's own expenses against this work order, separate from the Site Ledger.
 </div>
 
 @if (auth()->user()->hasRole('Admin'))
@@ -124,23 +124,30 @@
                                 <a href="{{ $entry->getFirstMediaUrl('bill') }}" target="_blank" class="inline-flex items-center gap-1 text-xs text-indigo-600 hover:underline">
                                     <x-icon name="paperclip" class="h-3.5 w-3.5" /> Bill
                                 </a>
+                                @can('company_ledger.edit')
                                 <form method="POST" action="{{ route('work-orders.company-ledger.bill.destroy', [$workOrder, $entry]) }}" onsubmit="return confirm('Remove this bill?')" class="inline">
                                     @csrf
                                     @method('DELETE')
                                     <button class="ml-1 text-xs text-rose-600 hover:underline">✕</button>
                                 </form>
+                                @endcan
                             @endif
                         </td>
                         <td class="px-4 py-2 text-gray-500">{{ $entry->remark ?? '—' }}</td>
                         <td class="whitespace-nowrap px-4 py-2">
+                            @can('company_ledger.edit')
                             <button type="button" @click="editLedger === {{ $entry->id }} ? editLedger = null : editLedger = {{ $entry->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
+                            @endcan
+                            @can('company_ledger.remove')
                             <form method="POST" action="{{ route('work-orders.company-ledger.destroy', [$workOrder, $entry]) }}" onsubmit="return confirm('Remove this company ledger entry? Balances will be recalculated.')" class="inline">
                                 @csrf
                                 @method('DELETE')
                                 <button class="ml-2 text-xs font-medium text-rose-600 hover:underline">Delete</button>
                             </form>
+                            @endcan
                         </td>
                     </tr>
+                    @can('company_ledger.edit')
                     <tr x-show="editLedger === {{ $entry->id }}" x-cloak>
                         <td colspan="11" class="bg-gray-50 px-4 py-3 dark:bg-gray-900">
                             <form method="POST" action="{{ route('work-orders.company-ledger.update', [$workOrder, $entry]) }}" enctype="multipart/form-data" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -170,12 +177,14 @@
                             </form>
                         </td>
                     </tr>
+                    @endcan
                 @empty
                     <tr><td colspan="11" class="px-4 py-6 text-center text-gray-400">No company ledger entries match this filter.</td></tr>
                 @endforelse
             </tbody>
         </table>
     </div>
+    @can('company_ledger.create')
     <form method="POST" action="{{ route('work-orders.company-ledger.store', $workOrder) }}" enctype="multipart/form-data" class="grid grid-cols-2 gap-2 border-t border-gray-100 p-4 dark:border-gray-800 sm:grid-cols-4">
         @csrf
         <x-text-input type="date" name="entry_date" value="{{ now()->format('Y-m-d') }}" class="text-sm" required />
@@ -200,4 +209,5 @@
         </div>
         <x-primary-button class="col-span-2 justify-center sm:col-span-4">Add Company Ledger Entry</x-primary-button>
     </form>
+    @endcan
 </x-card>
