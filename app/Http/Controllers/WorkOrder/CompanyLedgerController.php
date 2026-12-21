@@ -15,7 +15,7 @@ class CompanyLedgerController extends Controller
 {
     public function store(Request $request, WorkOrder $workOrder): RedirectResponse
     {
-        $this->authorizeFinanceOrAdmin();
+        $this->authorizeCompanyLedger('create');
 
         $data = $request->validate([
             'entry_date' => ['required', 'date'],
@@ -56,7 +56,7 @@ class CompanyLedgerController extends Controller
 
     public function update(Request $request, WorkOrder $workOrder, CompanyLedger $companyLedger): RedirectResponse
     {
-        $this->authorizeFinanceOrAdmin();
+        $this->authorizeCompanyLedger('edit');
 
         abort_unless($companyLedger->work_order_id === $workOrder->id, 404);
 
@@ -94,7 +94,7 @@ class CompanyLedgerController extends Controller
 
     public function destroy(WorkOrder $workOrder, CompanyLedger $companyLedger): RedirectResponse
     {
-        $this->authorizeFinanceOrAdmin();
+        $this->authorizeCompanyLedger('remove');
 
         abort_unless($companyLedger->work_order_id === $workOrder->id, 404);
 
@@ -107,7 +107,7 @@ class CompanyLedgerController extends Controller
 
     public function destroyBill(WorkOrder $workOrder, CompanyLedger $companyLedger): RedirectResponse
     {
-        $this->authorizeFinanceOrAdmin();
+        $this->authorizeCompanyLedger('edit');
 
         abort_unless($companyLedger->work_order_id === $workOrder->id, 404);
 
@@ -141,7 +141,7 @@ class CompanyLedgerController extends Controller
 
     public function pdf(Request $request, WorkOrder $workOrder)
     {
-        $this->authorizeFinanceOrAdmin();
+        $this->authorizeCompanyLedger('view');
 
         $entries = $this->filteredEntries($request, $workOrder);
 
@@ -158,7 +158,7 @@ class CompanyLedgerController extends Controller
 
     public function export(Request $request, WorkOrder $workOrder): StreamedResponse
     {
-        $this->authorizeFinanceOrAdmin();
+        $this->authorizeCompanyLedger('view');
 
         $entries = $this->filteredEntries($request, $workOrder);
 

@@ -168,8 +168,14 @@ class RolePermissionSeeder extends Seeder
             'tickets.comments.edit', 'tickets.comments.delete',
             'tickets.comment_attachments.edit', 'tickets.comment_attachments.delete',
         ],
+        // View is read-only; Create / Edit / Remove are separate so a
+        // Finance Manager can be given only the actions they need.
         'finance' => [
-            'finance.view', 'finance.manage',
+            'finance.view', 'finance.create', 'finance.edit', 'finance.remove',
+        ],
+        // The WO Company Ledger tab - Admin and Finance by default.
+        'company_ledger' => [
+            'company_ledger.view', 'company_ledger.create', 'company_ledger.edit', 'company_ledger.remove',
         ],
         'legal' => [
             'legal.view', 'legal.manage',
@@ -454,6 +460,7 @@ class RolePermissionSeeder extends Seeder
         ],
         'Finance' => [
             'finance' => '*',
+            'company_ledger' => '*',
             'hr' => ['employee_payroll.view', 'worker_payroll.view'],
             'reports' => '*',
             'management' => ['client_records.view'],

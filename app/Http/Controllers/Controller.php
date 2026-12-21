@@ -35,12 +35,13 @@ abstract class Controller
     }
 
     /**
-     * The Company Ledger tracks company-side expenses against a work order
-     * and is restricted to Finance and Admin only - no other role should
-     * even see it exists.
+     * The Company Ledger tracks company-side expenses against a work order.
+     * Each action has its own permission - company_ledger.view / create /
+     * edit / remove - held by Admin and Finance by default and grantable
+     * to any other role or individual user.
      */
-    protected function authorizeFinanceOrAdmin(): void
+    protected function authorizeCompanyLedger(string $action): void
     {
-        abort_unless(Auth::user()?->hasAnyRole(['Admin', 'Finance']), 403, 'Only Finance and Admin can access the company ledger.');
+        abort_unless(Auth::user()?->can("company_ledger.{$action}"), 403, 'You do not have permission for this Company Ledger action.');
     }
 }
