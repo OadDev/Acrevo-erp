@@ -58,4 +58,66 @@ class TaskScheduleGenerator
                 ]);
             });
     }
+
+    /**
+     * Brings a calendar task's existing instances in line with the schedule
+     * after it is created or edited, so the Tasks list and filters show the
+     * latest assignment straight away instead of waiting for each person to
+     * open their Task list:
+     *  - a still-pending instance whose person is no longer assigned (or
+     *    the schedule was switched off) is removed;
+     *  - the remaining pending instances take the new name, description
+     *    and verifier (and are re-dated when the frequency/day changed);
+     *  - everyone now assigned gets this period's instance if it is due.
+     * Only the current period's instances change: submitted, verified and
+     * retasked ones, and pending ones left over from earlier periods
+     * (overdue - a record that the work was missed), are never touched.
+     * $currentPeriodKey is the period key under the schedule as it was
+     * before the edit, in case the frequency itself changed.
+     */
+    public function syncInstances(TaskSchedule $schedule, bool $timingChanged = false, ?string $currentPeriodKey = null): void
+    {
+        $today = Carbon::today();
+        $currentPeriodKey ??= $schedule->periodKeyFor($today);
+
+        $targets = $schedule->is_active ? $this->targetUsers($schedule) : collect();
+        $targetIds = $targets->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        $pending = $schedule->tasks()
+            ->where('status', 'pending')
+            ->where(fn ($q) => $q->where('period_key', $currentPeriodKey)->orWhereDate('due_date', '>=', $today))
+            ->get();
+
+        foreach ($pending as $task) {
+            if (! in_array((string) $task->assigned_to, $targetIds, true) || $timingChanged) {
+                $task->delete();
+
+                continue;
+            }
+
+            $task->update([
+                'title' => $schedule->title,
+                'description' => $schedule->description,
+                'verifier_id' => $schedule->verifier_user_id,
+            ]);
+        }
+
+        $targets->each(fn (User $user) => $this->generateForUser($user));
+    }
+
+    /** Every active staff member this schedule currently assigns. */
+    private function targetUsers(TaskSchedule $schedule)
+    {
+        $query = User::query()->where('is_active', true)->with('roles');
+
+        if ($schedule->assigned_to_user_id) {
+            return $query->whereKey($schedule->assigned_to_user_id)->get();
+        }
+
+        if ($schedule->assignee_role) {
+            return $query->role($schedule->assignee_role)->get();
+        }
+
+        return collect();
+    }
 }

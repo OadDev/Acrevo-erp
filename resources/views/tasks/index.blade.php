@@ -14,7 +14,9 @@
 
     <div class="mb-6 flex flex-wrap items-center gap-2">
         @php
-            $baseQuery = array_filter(['type' => $type, 'status' => $status]);
+            // Admin's user/date filter carries across every tab and link.
+            $adminFilter = array_filter(['user_id' => $filterUserId, 'from' => $filterFrom, 'to' => $filterTo]);
+            $baseQuery = array_filter(['type' => $type, 'status' => $status]) + $adminFilter;
         @endphp
         <a href="{{ route('tasks.index', $baseQuery + ['scope' => 'mine']) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ $scope === 'mine' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' }}">My Tasks</a>
         <a href="{{ route('tasks.index', $baseQuery + ['scope' => 'assigned']) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ $scope === 'assigned' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' }}">Assigned By Me / To Verify</a>
@@ -24,11 +26,11 @@
 
         <span class="mx-1 h-5 w-px bg-gray-200 dark:bg-gray-700"></span>
 
-        <a href="{{ route('tasks.index', array_filter(['scope' => $scope, 'status' => $status]) ) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ ! $type ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-gray-500' }}">All Types</a>
-        <a href="{{ route('tasks.index', array_filter(['scope' => $scope, 'status' => $status]) + ['type' => 'common']) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ $type === 'common' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-gray-500' }}">Common Task</a>
-        <a href="{{ route('tasks.index', array_filter(['scope' => $scope, 'status' => $status]) + ['type' => 'calendar']) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ $type === 'calendar' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-gray-500' }}">Calendar Task</a>
+        <a href="{{ route('tasks.index', (array_filter(['scope' => $scope, 'status' => $status]) + $adminFilter) ) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ ! $type ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-gray-500' }}">All Types</a>
+        <a href="{{ route('tasks.index', (array_filter(['scope' => $scope, 'status' => $status]) + $adminFilter) + ['type' => 'common']) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ $type === 'common' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-gray-500' }}">Common Task</a>
+        <a href="{{ route('tasks.index', (array_filter(['scope' => $scope, 'status' => $status]) + $adminFilter) + ['type' => 'calendar']) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ $type === 'calendar' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-gray-500' }}">Calendar Task</a>
 
-        @php $statusBase = array_filter(['scope' => $scope, 'type' => $type]); @endphp
+        @php $statusBase = array_filter(['scope' => $scope, 'type' => $type]) + $adminFilter; @endphp
         <x-select-input name="status" class="ml-auto text-sm" onchange="location.href='{{ route('tasks.index', $statusBase) }}{{ $statusBase ? '&' : '?' }}status='+this.value">
             <option value="">All Statuses</option>
             <option value="pending" @selected($status === 'pending')>Pending</option>

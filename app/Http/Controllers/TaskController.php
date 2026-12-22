@@ -36,6 +36,20 @@ class TaskController extends Controller
         $filterFrom = $isAdmin ? $request->get('from') : null;
         $filterTo = $isAdmin ? $request->get('to') : null;
 
+        if ($filterUserId) {
+            // "My Tasks" + another user would ask for tasks that are both
+            // the Admin's and theirs - always empty. Filtering by a user
+            // means that user's tasks, so look across all tasks.
+            if ($scope === 'mine') {
+                $scope = 'all';
+            }
+            // Make sure that user's due calendar tasks exist even if they
+            // haven't opened their Task list yet.
+            if ($filterUser = User::find($filterUserId)) {
+                $this->generator->generateForUser($filterUser);
+            }
+        }
+
         $query = $this->filteredTaskQuery($request, $user, $scope, $type, $status, $filterUserId, $filterFrom, $filterTo);
 
         $tasks = $query->orderByDesc('due_date')->paginate(20)->withQueryString();
