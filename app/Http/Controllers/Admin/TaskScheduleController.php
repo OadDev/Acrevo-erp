@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\TaskSchedule;
 use App\Models\User;
+use App\Services\TaskScheduleGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -12,15 +13,27 @@ use Spatie\Permission\Models\Role;
 
 class TaskScheduleController extends Controller
 {
+    public function __construct(private readonly TaskScheduleGenerator $generator) {}
+
     public function index(Request $request): View
     {
         $userId = $request->get('user_id');
         $role = $request->get('role');
         $frequency = in_array($request->get('frequency'), ['daily', 'weekly', 'monthly', 'yearly'], true) ? $request->get('frequency') : null;
 
+        // A calendar task reaches a person either by name or through their
+        // role, so each filter matches both ways: an employee sees the
+        // tasks assigned to them and to any role they hold; a role shows
+        // the tasks assigned to it and to anyone holding it.
         $schedules = TaskSchedule::with(['assignedToUser', 'verifier'])
-            ->when($userId, fn ($q) => $q->where('assigned_to_user_id', $userId))
-            ->when($role, fn ($q) => $q->where('assignee_role', $role))
+            ->when($userId, function ($q) use ($userId) {
+                $roleNames = User::find($userId)?->roles->pluck('name') ?? collect();
+                $q->where(fn ($q) => $q->where('assigned_to_user_id', $userId)->orWhereIn('assignee_role', $roleNames));
+            })
+            ->when($role, function ($q) use ($role) {
+                $q->where(fn ($q) => $q->where('assignee_role', $role)
+                    ->orWhereIn('assigned_to_user_id', User::role($role)->select('id')));
+            })
             ->when($frequency, fn ($q) => $q->where('frequency', $frequency))
             ->latest()
             ->paginate(20)
@@ -42,7 +55,8 @@ class TaskScheduleController extends Controller
     {
         $data = $this->validated($request);
 
-        TaskSchedule::create($data + ['created_by' => $request->user()->id]);
+        $schedule = TaskSchedule::create($data + ['created_by' => $request->user()->id]);
+        $this->generator->syncInstances($schedule);
 
         return redirect()->route('admin.task-schedules.index')->with('success', 'Calendar task created.');
     }
@@ -54,7 +68,12 @@ class TaskScheduleController extends Controller
 
     public function update(Request $request, TaskSchedule $taskSchedule): RedirectResponse
     {
-        $taskSchedule->update($this->validated($request));
+        $currentPeriodKey = $taskSchedule->periodKeyFor(today());
+        $taskSchedule->fill($this->validated($request));
+        $timingChanged = $taskSchedule->isDirty(['frequency', 'day_of_week', 'day_of_month', 'month_of_year']);
+        $taskSchedule->save();
+
+        $this->generator->syncInstances($taskSchedule, $timingChanged, $currentPeriodKey);
 
         return redirect()->route('admin.task-schedules.index')->with('success', 'Calendar task updated.');
     }
@@ -83,7 +102,8 @@ class TaskScheduleController extends Controller
 
         $data['assigned_to_user_id'] = $data['assignee_type'] === 'user' ? $data['assigned_to_user_id'] : null;
         $data['assignee_role'] = $data['assignee_type'] === 'role' ? $data['assignee_role'] : null;
-        $data['is_active'] = $request->boolean('is_active', true);
+        // An unticked checkbox sends nothing, so absent means inactive.
+        $data['is_active'] = $request->boolean('is_active');
         unset($data['assignee_type']);
 
         return $data;
