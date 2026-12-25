@@ -42,7 +42,10 @@
                             </x-select-input>
                         @endif
                         <x-text-input type="date" name="date" value="{{ $checklist->date->format('Y-m-d') }}" class="text-xs" required />
-                        <x-text-input name="title" value="{{ $checklist->title }}" class="col-span-2 text-xs" required />
+                        <div class="col-span-2" x-data="{ text: @js($checklist->title) }">
+                            <x-text-input name="title" x-model="text" class="w-full text-xs" required />
+                            <x-char-counter for="text" :max="\App\Models\DailyChecklist::TITLE_MAX" />
+                        </div>
                         <button class="col-span-2 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500">Save</button>
                     </form>
                 @endif
@@ -53,7 +56,10 @@
                                 <form method="POST" action="{{ route('work-orders.checklist-items.update', [$workOrder, $item]) }}" x-show="editItem === {{ $item->id }}" x-cloak class="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-gray-100 p-2 dark:border-gray-800">
                                     @csrf
                                     @method('PUT')
-                                    <x-text-input name="description" value="{{ $item->description }}" class="flex-1 text-xs" required />
+                                    <div class="w-full" x-data="{ text: @js($item->description) }">
+                                        <textarea name="description" x-model="text" rows="2" required class="block w-full rounded-lg border-gray-300 text-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800"></textarea>
+                                        <x-char-counter for="text" :max="\App\Models\DailyChecklistItem::DESCRIPTION_MAX" />
+                                    </div>
                                     <label class="flex items-center gap-1.5 text-xs text-gray-500">
                                         <input type="checkbox" name="upload_required" value="1" @checked($item->upload_required) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
                                         Compulsory Upload
@@ -65,7 +71,7 @@
                             @if ($item->is_done)
                                 <div class="flex items-center gap-2 text-gray-600 dark:text-gray-300" x-show="editItem !== {{ $item->id }}">
                                     <x-icon name="check-circle" class="h-4 w-4 shrink-0 text-emerald-500" />
-                                    <span class="flex-1 line-through decoration-gray-300">{{ $item->description }}</span>
+                                    <span class="flex-1 whitespace-pre-line break-words line-through decoration-gray-300">{{ $item->description }}</span>
                                     <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $item->upload_required ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' }}">{{ $item->upload_required ? 'Compulsory Upload' : 'Optional Upload' }}</span>
                                     @can('daily_checklist.edit')
                                         <button type="button" @click="editItem = {{ $item->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
@@ -102,7 +108,7 @@
                             @else
                                 <div class="flex items-center gap-2 text-gray-700 dark:text-gray-300" x-show="editItem !== {{ $item->id }}">
                                     <x-icon name="clock" class="h-4 w-4 shrink-0 text-amber-500" />
-                                    <span class="flex-1">{{ $item->description }}</span>
+                                    <span class="flex-1 whitespace-pre-line break-words">{{ $item->description }}</span>
                                     <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $item->upload_required ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' }}">{{ $item->upload_required ? 'Compulsory Upload' : 'Optional Upload' }}</span>
                                     @can('daily_checklist.edit')
                                         <button type="button" @click="editItem = {{ $item->id }}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</button>
@@ -139,7 +145,34 @@
 
     @can('daily_checklist.create')
         @php $activeTeams = $workOrder->executiveTeams->whereNull('unassigned_at'); @endphp
-        <x-card x-data="{ items: [{ description: '', upload_required: true }] }">
+        @php
+            $maxItems = \App\Models\DailyChecklist::MAX_ITEMS;
+            // After a validation error, bring back what was typed. Bulk
+            // paste below takes one point per line and drops leading
+            // bullets/numbering (-, *, 1., 2) ...).
+            $initialItems = collect(old('items', [['description' => '', 'upload_required' => '1']]))
+                ->map(fn ($item) => ['description' => (string) ($item['description'] ?? ''), 'upload_required' => ! empty($item['upload_required'])])
+                ->values();
+        @endphp
+        <x-card x-data="{
+            items: {{ \Illuminate\Support\Js::from($initialItems) }},
+            maxItems: {{ $maxItems }},
+            bulk: '',
+            bulkNote: '',
+            addItem() { if (this.items.length < this.maxItems) this.items.push({ description: '', upload_required: true }) },
+            addBulk() {
+                const lines = this.bulk.split(/\r?\n/).map(l => l.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').trim()).filter(l => l !== '');
+                if (lines.length === 0) return;
+                this.items = this.items.filter(i => i.description.trim() !== '');
+                const room = this.maxItems - this.items.length;
+                lines.slice(0, room).forEach(l => this.items.push({ description: l, upload_required: true }));
+                if (this.items.length === 0) this.items.push({ description: '', upload_required: true });
+                this.bulkNote = lines.length > room
+                    ? `Added ${Math.max(room, 0)} of ${lines.length} points - only ${this.maxItems} points can be added at a time.`
+                    : `Added ${lines.length} point${lines.length === 1 ? '' : 's'}.`;
+                this.bulk = '';
+            },
+        }">
             <h3 class="mb-4 text-sm font-semibold text-gray-500">Add Daily Work</h3>
             <form method="POST" action="{{ route('work-orders.checklists.store', $workOrder) }}" class="space-y-3">
                 @csrf
@@ -153,24 +186,44 @@
                     <p class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500 dark:bg-gray-800/50">Executed via Sub-Contractor — no in-house team required.</p>
                 @endif
                 <x-text-input type="date" name="date" value="{{ now()->toDateString() }}" class="w-full" required />
-                <x-text-input name="title" class="w-full" placeholder="Daily work (e.g. Plastering - Ground floor)" required />
+                <div x-data="{ text: @js(old('title', '')) }">
+                    <x-text-input name="title" x-model="text" class="w-full" placeholder="Daily work (e.g. Plastering - Ground floor)" required />
+                    <x-char-counter for="text" :max="\App\Models\DailyChecklist::TITLE_MAX" />
+                </div>
 
                 <div>
                     <x-input-label value="Checklist Items" />
-                    <p class="mb-2 text-xs text-gray-400">Mark each item Compulsory (a photo/video is required to mark it done) or leave it Optional.</p>
+                    <p class="mb-2 text-xs text-gray-400">Mark each item Compulsory (a photo/video is required to mark it done) or leave it Optional. Up to {{ $maxItems }} points at a time.</p>
+                    <details class="mb-3 rounded-lg border border-dashed border-gray-200 p-2 dark:border-gray-700">
+                        <summary class="cursor-pointer text-xs font-medium text-indigo-600">Paste many points at once</summary>
+                        <textarea x-model="bulk" rows="5" placeholder="One checklist point per line" class="mt-2 block w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800" data-bulk-input></textarea>
+                        <div class="mt-2 flex items-center justify-between gap-2">
+                            <span class="text-xs text-gray-400" x-text="bulkNote"></span>
+                            <button type="button" @click="addBulk()" class="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300">Add These Points</button>
+                        </div>
+                    </details>
                     <div class="space-y-2">
                         <template x-for="(item, index) in items" :key="index">
-                            <div class="flex items-center gap-2">
-                                <input type="text" :name="`items[${index}][description]`" x-model="item.description" placeholder="Checklist item" required class="block w-full flex-1 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800">
-                                <label class="flex shrink-0 items-center gap-1.5 text-xs text-gray-500">
-                                    <input type="checkbox" :name="`items[${index}][upload_required]`" value="1" x-model="item.upload_required" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                                    Compulsory
-                                </label>
-                                <button type="button" @click="items.length > 1 && items.splice(index, 1)" x-show="items.length > 1" class="shrink-0 text-xs font-medium text-rose-600 hover:underline">Remove</button>
+                            <div class="flex items-start gap-2">
+                                <span class="mt-2 w-5 shrink-0 text-right text-xs text-gray-400" x-text="`${index + 1}.`"></span>
+                                <div class="min-w-0 flex-1">
+                                    <textarea :name="`items[${index}][description]`" x-model="item.description" rows="2" placeholder="Checklist item" required class="block w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800"></textarea>
+                                    <x-char-counter for="item.description" :max="\App\Models\DailyChecklistItem::DESCRIPTION_MAX" />
+                                    <div class="mt-1 flex items-center justify-between">
+                                        <label class="flex items-center gap-1.5 text-xs text-gray-500">
+                                            <input type="checkbox" :name="`items[${index}][upload_required]`" value="1" x-model="item.upload_required" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                            Compulsory
+                                        </label>
+                                        <button type="button" @click="items.length > 1 && items.splice(index, 1)" x-show="items.length > 1" class="text-xs font-medium text-rose-600 hover:underline">Remove</button>
+                                    </div>
+                                </div>
                             </div>
                         </template>
                     </div>
-                    <button type="button" @click="items.push({ description: '', upload_required: true })" class="mt-2 text-xs font-medium text-indigo-600 hover:underline">+ Add Item</button>
+                    <div class="mt-2 flex items-center justify-between">
+                        <button type="button" @click="addItem()" x-show="items.length < maxItems" class="text-xs font-medium text-indigo-600 hover:underline">+ Add Item</button>
+                        <span class="text-xs" :class="items.length >= maxItems ? 'font-medium text-amber-600' : 'text-gray-400'" x-text="`${items.length} / ${maxItems} points`"></span>
+                    </div>
                 </div>
 
                 <x-primary-button class="w-full justify-center">Save Daily Work</x-primary-button>

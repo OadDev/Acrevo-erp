@@ -40,7 +40,9 @@ class DailyChecklistItemController extends Controller
         abort_unless($item->dailyChecklist->work_order_id === $workOrder->id, 404);
 
         $data = $request->validate([
-            'description' => ['required', 'string'],
+            'description' => ['required', 'string', 'max:'.DailyChecklistItem::DESCRIPTION_MAX],
+        ], [
+            'description.max' => 'The checklist point is too long - the limit is '.number_format(DailyChecklistItem::DESCRIPTION_MAX).' characters.',
         ]);
 
         $item->update([

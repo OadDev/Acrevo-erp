@@ -4,6 +4,7 @@ namespace App\Http\Controllers\WorkOrder;
 
 use App\Http\Controllers\Controller;
 use App\Models\DailyChecklist;
+use App\Models\DailyChecklistItem;
 use App\Models\WorkOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,9 +21,14 @@ class DailyChecklistController extends Controller
         $data = $request->validate([
             'executive_team_id' => [$workOrder->execution_way === 'way_2' ? 'nullable' : 'required', 'exists:executive_teams,id'],
             'date' => ['required', 'date'],
-            'title' => ['required', 'string', 'max:255'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.description' => ['required', 'string'],
+            'title' => ['required', 'string', 'max:'.DailyChecklist::TITLE_MAX],
+            'items' => ['required', 'array', 'min:1', 'max:'.DailyChecklist::MAX_ITEMS],
+            'items.*.description' => ['required', 'string', 'max:'.DailyChecklistItem::DESCRIPTION_MAX],
+        ], [
+            'items.max' => 'You can add up to '.DailyChecklist::MAX_ITEMS.' checklist points at a time.',
+            'items.*.description.max' => 'Checklist point :position is too long - the limit is '.number_format(DailyChecklistItem::DESCRIPTION_MAX).' characters.',
+            'items.*.description.required' => 'Checklist point :position is empty.',
+            'title.max' => 'The daily work name is too long - the limit is '.number_format(DailyChecklist::TITLE_MAX).' characters.',
         ]);
 
         $checklist = $workOrder->dailyChecklists()->create([
@@ -52,7 +58,7 @@ class DailyChecklistController extends Controller
         $this->authorizeAnyPermission('daily_checklist.edit');
 
         $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:'.DailyChecklist::TITLE_MAX],
             'executive_team_id' => [$workOrder->execution_way === 'way_2' ? 'nullable' : 'required', 'exists:executive_teams,id'],
             'date' => ['required', 'date'],
         ]);
