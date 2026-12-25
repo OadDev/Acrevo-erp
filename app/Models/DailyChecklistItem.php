@@ -12,6 +12,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class DailyChecklistItem extends Model implements HasMedia
 {
+    /** Longest checklist point the form accepts (the column is TEXT). */
+    public const DESCRIPTION_MAX = 2000;
+
     use InteractsWithMedia, LogsActivity;
 
     public function getActivitylogOptions(): LogOptions

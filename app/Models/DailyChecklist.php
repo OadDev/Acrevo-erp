@@ -11,6 +11,12 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class DailyChecklist extends Model
 {
+    /** Longest daily work name the form accepts. */
+    public const TITLE_MAX = 500;
+
+    /** Most checklist points that can be added in one go. */
+    public const MAX_ITEMS = 30;
+
     use LogsActivity;
 
     public function getActivitylogOptions(): LogOptions
