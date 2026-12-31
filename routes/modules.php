@@ -943,6 +943,27 @@ Route::middleware('permission:equipment_requests.delete')->group(function () {
 | Task Management (Common Task + Calendar Task)
 |--------------------------------------------------------------------------
 */
+// Supplier & Contractor Quotations (material suppliers, labour contractors,
+// service providers). Category access is checked in the controller.
+Route::middleware('permission:vendor_quotations.create')->group(function () {
+    Route::get('vendor-quotations/create', [\App\Http\Controllers\VendorQuotationController::class, 'create'])->name('vendor-quotations.create');
+    Route::post('vendor-quotations', [\App\Http\Controllers\VendorQuotationController::class, 'store'])->name('vendor-quotations.store');
+});
+Route::middleware('permission:vendor_quotations.view')->group(function () {
+    Route::get('vendor-quotations', [\App\Http\Controllers\VendorQuotationController::class, 'index'])->name('vendor-quotations.index');
+    Route::get('vendor-quotations/compare', [\App\Http\Controllers\VendorQuotationController::class, 'compare'])->name('vendor-quotations.compare');
+    Route::get('vendor-quotations/{vendorQuotation}', [\App\Http\Controllers\VendorQuotationController::class, 'show'])->name('vendor-quotations.show');
+});
+Route::middleware('permission:vendor_quotations.edit')->group(function () {
+    Route::get('vendor-quotations/{vendorQuotation}/edit', [\App\Http\Controllers\VendorQuotationController::class, 'edit'])->name('vendor-quotations.edit');
+    Route::put('vendor-quotations/{vendorQuotation}', [\App\Http\Controllers\VendorQuotationController::class, 'update'])->name('vendor-quotations.update');
+    Route::post('vendor-quotations/{vendorQuotation}/documents', [\App\Http\Controllers\VendorQuotationController::class, 'uploadDocuments'])->name('vendor-quotations.documents.store');
+    Route::delete('vendor-quotations/{vendorQuotation}/documents/{media}', [\App\Http\Controllers\VendorQuotationController::class, 'destroyDocument'])->name('vendor-quotations.documents.destroy');
+});
+Route::middleware('permission:vendor_quotations.delete')->group(function () {
+    Route::delete('vendor-quotations/{vendorQuotation}', [\App\Http\Controllers\VendorQuotationController::class, 'destroy'])->name('vendor-quotations.destroy');
+});
+
 Route::middleware('permission:tasks.create')->group(function () {
     Route::get('tasks/create', [TaskController::class, 'create'])->name('tasks.create');
     Route::post('tasks', [TaskController::class, 'store'])->name('tasks.store');

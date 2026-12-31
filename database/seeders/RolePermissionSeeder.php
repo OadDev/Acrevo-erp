@@ -239,6 +239,10 @@ class RolePermissionSeeder extends Seeder
         'subcontractors' => [
             'subcontractors.view', 'subcontractors.manage',
         ],
+        'vendor_quotations' => [
+            'vendor_quotations.view', 'vendor_quotations.create', 'vendor_quotations.edit', 'vendor_quotations.delete',
+            'vendor_quotations.material', 'vendor_quotations.labour', 'vendor_quotations.service',
+        ],
         'subcontractor_portal' => [
             'subcontractor_sites.view', 'subcontractor_finance.view',
         ],
