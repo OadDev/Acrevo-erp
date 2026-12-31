@@ -211,3 +211,5 @@
     </form>
     @endcan
 </x-card>
+
+@include('work-orders.partials.ledger-files', ['ledgerType' => 'company'])
