@@ -36,6 +36,15 @@ class AppServiceProvider extends ServiceProvider
         Media::observe(MediaActivityObserver::class);
 
         Event::listen(WorkOrderStatusChanged::class, NotifyWorkOrderStakeholders::class);
+        Event::listen(\Illuminate\Notifications\Events\NotificationSending::class, \App\Listeners\NotificationGate::class);
+        foreach ([
+            \App\Models\Task::class, \App\Models\TaskSchedule::class, WorkOrder::class,
+            \App\Models\WorkOrderExecutiveTeam::class, \App\Models\WorkOrderSubContractor::class,
+            \App\Models\Ticket::class, \App\Models\TicketComment::class,
+            \App\Models\ApprovalRequest::class, \App\Models\ApprovalRequestComment::class,
+        ] as $notifiableModel) {
+            $notifiableModel::observe(\App\Observers\AppNotificationObserver::class);
+        }
         Event::listen(Login::class, RecordLoginActivity::class);
         Event::listen(Logout::class, RecordLogoutActivity::class);
 
