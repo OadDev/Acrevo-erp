@@ -36,21 +36,34 @@ class WorkOrderAttendanceController extends Controller
             $hoursWorked = max($hoursWorked, 0);
         }
 
-        Attendance::updateOrCreate(
-            ['employee_id' => $data['employee_id'], 'date' => $data['date']],
-            [
-                'work_order_id' => $workOrder->id,
-                'status' => $data['status'],
-                'check_in' => $data['check_in'] ?? null,
-                'check_out' => $data['check_out'] ?? null,
-                'break_minutes' => $data['break_minutes'] ?? null,
-                'hours_worked' => $hoursWorked,
-                'salary' => $data['salary'] ?? null,
-                'advance' => $data['advance'] ?? null,
-                'remarks' => $data['remarks'] ?? null,
-                'marked_by' => $request->user()->id,
-            ]
-        );
+        // One entry per worker per date per work order: re-marking the same
+        // worker on this WO and date updates it. An HR-marked entry with no
+        // work order yet is claimed by this WO (as before). Otherwise a new
+        // entry is added, so a worker can split the day across WOs - as
+        // long as the day's total stays within one full day.
+        $existing = Attendance::where('employee_id', $data['employee_id'])->whereDate('date', $data['date'])->where('work_order_id', $workOrder->id)->first()
+            ?? Attendance::where('employee_id', $data['employee_id'])->whereDate('date', $data['date'])->whereNull('work_order_id')->first();
+
+        Attendance::assertFitsInDay((int) $data['employee_id'], $data['date'], $data['status'], $existing?->id);
+
+        $values = [
+            'work_order_id' => $workOrder->id,
+            'status' => $data['status'],
+            'check_in' => $data['check_in'] ?? null,
+            'check_out' => $data['check_out'] ?? null,
+            'break_minutes' => $data['break_minutes'] ?? null,
+            'hours_worked' => $hoursWorked,
+            'salary' => $data['salary'] ?? null,
+            'advance' => $data['advance'] ?? null,
+            'remarks' => $data['remarks'] ?? null,
+            'marked_by' => $request->user()->id,
+        ];
+
+        if ($existing) {
+            $existing->update($values);
+        } else {
+            Attendance::create($values + ['employee_id' => $data['employee_id'], 'date' => $data['date']]);
+        }
 
         return back()->with('success', 'Attendance recorded.');
     }
@@ -80,6 +93,14 @@ class WorkOrderAttendanceController extends Controller
                 2
             );
             $hoursWorked = max($hoursWorked, 0);
+        }
+
+        Attendance::assertFitsInDay($attendance->employee_id, $data['date'], $data['status'], $attendance->id);
+
+        $clash = Attendance::where('employee_id', $attendance->employee_id)->whereDate('date', $data['date'])
+            ->where('work_order_id', $workOrder->id)->whereKeyNot($attendance->id)->exists();
+        if ($clash) {
+            return back()->withErrors(['date' => 'This worker already has an attendance entry on this work order for that date - edit that entry instead.']);
         }
 
         $attendance->update([

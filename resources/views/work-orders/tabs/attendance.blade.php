@@ -4,6 +4,16 @@
         ->when(request('att_worker_id'), fn ($c) => $c->filter(fn ($a) => (string) $a->employee_id === request('att_worker_id')))
         ->when(request('att_from'), fn ($c) => $c->filter(fn ($a) => $a->date->format('Y-m-d') >= request('att_from')))
         ->when(request('att_to'), fn ($c) => $c->filter(fn ($a) => $a->date->format('Y-m-d') <= request('att_to')));
+    // Same worker's entries on other work orders for the same dates, so a
+    // split day (Half Day here + Half Day elsewhere) is visible here.
+    $otherWoEntries = $filteredAttendances->isEmpty() ? collect() : \App\Models\Attendance::query()
+        ->whereIn('employee_id', $filteredAttendances->pluck('employee_id')->unique())
+        ->whereDate('date', '>=', $filteredAttendances->min('date')->format('Y-m-d'))
+        ->whereDate('date', '<=', $filteredAttendances->max('date')->format('Y-m-d'))
+        ->where(fn ($q) => $q->where('work_order_id', '!=', $workOrder->id)->orWhereNull('work_order_id'))
+        ->with('workOrder')
+        ->get()
+        ->groupBy(fn ($a) => $a->employee_id.'|'.$a->date->format('Y-m-d'));
 @endphp
 <x-card :padded="false" x-data="{ editAttendance: null }">
     <div class="p-4">
@@ -59,7 +69,12 @@
                     <tr>
                         <td class="px-4 py-2">{{ $attendance->employee?->name }}</td>
                         <td class="px-4 py-2">{{ $attendance->date->format('d M') }}</td>
-                        <td class="px-4 py-2"><x-badge :status="$attendance->status" /></td>
+                        <td class="px-4 py-2">
+                            <x-badge :status="$attendance->status" />
+                            @foreach ($otherWoEntries->get($attendance->employee_id.'|'.$attendance->date->format('Y-m-d'), collect()) as $other)
+                                <div class="mt-1 whitespace-nowrap text-[11px] text-gray-400" data-split-day>+ {{ \App\Models\Attendance::STATUS_LABELS[$other->status] ?? $other->status }} on {{ $other->workOrder?->work_order_no ?? 'HR Attendance' }}</div>
+                            @endforeach
+                        </td>
                         <td class="px-4 py-2">{{ $attendance->check_in ?? '—' }}</td>
                         <td class="px-4 py-2">{{ $attendance->check_out ?? '—' }}</td>
                         <td class="px-4 py-2">{{ $attendance->break_minutes ? $attendance->break_minutes.' min' : '—' }}</td>
@@ -113,7 +128,8 @@
         </table>
     </div>
     @can('wo_attendance.create')
-        <form method="POST" action="{{ route('work-orders.attendance.store', $workOrder) }}" class="grid grid-cols-2 gap-3 border-t border-gray-100 p-4 dark:border-gray-800 sm:grid-cols-4 lg:grid-cols-9">
+        <p class="border-t border-gray-100 px-4 pt-3 text-xs text-gray-400 dark:border-gray-800">A worker can be split between work orders on the same day - e.g. Half Day here and Half Day on another WO. Each WO keeps its own entry and salary; the day's total can't be more than 1 full day.</p>
+        <form method="POST" action="{{ route('work-orders.attendance.store', $workOrder) }}" class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 lg:grid-cols-9">
             @csrf
             <x-select-input name="employee_id" class="col-span-2 text-sm" required>
                 <option value="">Worker</option>
