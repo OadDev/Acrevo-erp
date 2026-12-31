@@ -52,11 +52,22 @@ class TaskController extends Controller
 
         $query = $this->filteredTaskQuery($request, $user, $scope, $type, $status, $filterUserId, $filterFrom, $filterTo);
 
+        // Progress overview for whatever the filters currently show (the
+        // status filter itself aside, so every bucket stays visible).
+        $statsQuery = $this->filteredTaskQuery($request, $user, $scope, $type, null, $filterUserId, $filterFrom, $filterTo)->reorder();
+        $progressStats = [
+            'not_started' => (clone $statsQuery)->where('status', 'pending')->where('progress_status', 'not_started')->count(),
+            'active' => (clone $statsQuery)->where('status', 'pending')->whereIn('progress_status', ['initiated', 'in_progress'])->count(),
+            'on_hold' => (clone $statsQuery)->where('status', 'pending')->where('progress_status', 'on_hold')->count(),
+            'overdue' => (clone $statsQuery)->where('status', 'pending')->whereDate('due_date', '<', now()->toDateString())->count(),
+            'completed' => (clone $statsQuery)->where('progress_status', 'completed')->count(),
+        ];
+
         $tasks = $query->orderByDesc('due_date')->paginate(20)->withQueryString();
 
         $assignableUsers = $isAdmin ? $this->assignableUsers() : collect();
 
-        return view('tasks.index', compact('tasks', 'scope', 'type', 'status', 'isAdmin', 'assignableUsers', 'filterUserId', 'filterFrom', 'filterTo'));
+        return view('tasks.index', compact('tasks', 'scope', 'type', 'status', 'isAdmin', 'assignableUsers', 'filterUserId', 'filterFrom', 'filterTo', 'progressStats'));
     }
 
     public function pdf(Request $request)
@@ -115,6 +126,11 @@ class TaskController extends Controller
 
         if ($status === 'overdue') {
             $query->where('status', 'pending')->whereDate('due_date', '<', now()->toDateString());
+        } elseif ($status !== null && str_starts_with($status, 'progress_') && array_key_exists($stage = substr($status, 9), Task::PROGRESS_STATUSES)) {
+            $query->where('progress_status', $stage);
+            if ($stage !== 'completed') {
+                $query->where('status', 'pending');
+            }
         } elseif (in_array($status, ['pending', 'submitted', 'verified', 'retasked'], true)) {
             $query->where('status', $status);
         }
@@ -173,7 +189,7 @@ class TaskController extends Controller
             403
         );
 
-        $task->load(['assignedBy', 'assignedTo', 'verifier', 'verifiedBy', 'schedule', 'media', 'parentTask', 'retasks.assignedTo']);
+        $task->load(['assignedBy', 'assignedTo', 'verifier', 'verifiedBy', 'schedule', 'media', 'parentTask', 'retasks.assignedTo', 'progressUpdates.user', 'progressUpdates.editedBy', 'progressUpdates.media']);
         $discussion = app(ConversationService::class)->discussionFor($task, $user);
 
         return view('tasks.show', compact('task', 'discussion'));
@@ -190,11 +206,10 @@ class TaskController extends Controller
             'proof.*' => ['file', 'max:51200'],
         ]);
 
-        $task->update([
-            'status' => 'submitted',
-            'completion_notes' => $data['completion_notes'],
-            'completed_at' => now(),
-        ]);
+        // Completing = reaching 100% progress, recorded in the progress
+        // history like any other update. Proof files stay on the task's
+        // own "proof" collection, shown under Completion Details.
+        app(TaskProgressController::class)->record($task, $request->user(), 100, false, $data['completion_notes']);
 
         foreach ($request->file('proof', []) as $file) {
             try {

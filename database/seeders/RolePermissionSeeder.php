@@ -233,7 +233,7 @@ class RolePermissionSeeder extends Seeder
             'enquiry_status.quoted', 'enquiry_status.converted', 'enquiry_status.lost',
         ],
         'tasks' => [
-            'tasks.view', 'tasks.create', 'tasks.manage',
+            'tasks.view', 'tasks.create', 'tasks.manage', 'tasks.progress_manage',
         ],
         'subcontractors' => [
             'subcontractors.view', 'subcontractors.manage',

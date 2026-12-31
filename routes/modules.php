@@ -958,6 +958,9 @@ Route::middleware('permission:tasks.view')->group(function () {
     Route::get('tasks', [TaskController::class, 'index'])->name('tasks.index');
     Route::get('tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
     Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
+    Route::post('tasks/{task}/progress', [\App\Http\Controllers\TaskProgressController::class, 'store'])->name('tasks.progress.store');
+    Route::put('tasks/{task}/progress/{progress}', [\App\Http\Controllers\TaskProgressController::class, 'update'])->name('tasks.progress.update');
+    Route::delete('tasks/{task}/progress/{progress}', [\App\Http\Controllers\TaskProgressController::class, 'destroy'])->name('tasks.progress.destroy');
     Route::post('tasks/{task}/delay', [TaskController::class, 'reportDelay'])->name('tasks.delay');
     Route::post('tasks/{task}/verify', [TaskController::class, 'verify'])->name('tasks.verify');
     Route::post('tasks/{task}/retask', [TaskController::class, 'retask'])->name('tasks.retask');

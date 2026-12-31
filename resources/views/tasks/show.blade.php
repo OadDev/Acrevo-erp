@@ -3,6 +3,8 @@
     $isAssignee = $task->assigned_to === $me;
     $isVerifier = in_array($me, [$task->verifier_id, $task->assigned_by], true);
     $isAdmin = auth()->user()->hasRole('Admin');
+    $canManageProgress = auth()->user()->can('tasks.progress_manage') && $task->status !== 'verified';
+    $fmt = fn ($dt) => $dt?->timezone('Asia/Kolkata')->format('d M Y, h:i A');
 @endphp
 
 <x-app-layout>
@@ -14,6 +16,7 @@
                 @else
                     <x-badge :status="$task->status" />
                 @endif
+                <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">{{ $task->progressLabel() }} &middot; {{ (int) $task->progress_percent }}%</span>
                 @if ($isVerifier || $isAdmin)
                     @if (! $task->schedule)
                         <a href="{{ route('tasks.edit', $task) }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Edit</a>
@@ -62,6 +65,70 @@
                         </div>
                     </div>
                 @endif
+            </x-card>
+
+            <x-card>
+                <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+                    <h3 class="text-sm font-semibold text-gray-500">Progress</h3>
+                    <div class="w-56">@include('tasks.partials.progress-bar', ['task' => $task])</div>
+                </div>
+                <dl class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+                    <div><dt class="text-gray-400">Initiated</dt><dd class="text-gray-800 dark:text-gray-200">{{ $fmt($task->initiated_at) ?? 'Not initiated yet' }}</dd></div>
+                    <div><dt class="text-gray-400">Last Updated</dt><dd class="text-gray-800 dark:text-gray-200">{{ $fmt($task->progress_updated_at) ?? '—' }}</dd></div>
+                    <div><dt class="text-gray-400">Updates</dt><dd class="text-gray-800 dark:text-gray-200">{{ $task->progressUpdates->count() }}</dd></div>
+                </dl>
+
+                <h4 class="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Date-wise Progress History</h4>
+                @forelse ($task->progressUpdates as $update)
+                    <div class="relative border-l-2 border-gray-100 pb-4 pl-4 last:pb-0 dark:border-gray-800" x-data="{ editing: false }" data-progress-update>
+                        <span class="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full {{ $update->status === 'completed' ? 'bg-emerald-500' : ($update->status === 'on_hold' ? 'bg-amber-500' : 'bg-indigo-500') }}"></span>
+                        <div class="flex flex-wrap items-center gap-x-2 text-sm">
+                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $update->created_at->timezone('Asia/Kolkata')->format('d M Y') }}</span>
+                            <span class="text-xs text-gray-400">{{ $update->created_at->timezone('Asia/Kolkata')->format('h:i A') }}</span>
+                            <span class="text-gray-300">&middot;</span>
+                            <span class="font-medium">{{ \App\Models\Task::PROGRESS_STATUSES[$update->status] ?? $update->status }} &ndash; {{ $update->percent }}%</span>
+                            <span class="text-xs text-gray-400">by {{ $update->user?->name ?? '—' }}</span>
+                        </div>
+                        @if ($update->remarks)
+                            <p class="mt-1 whitespace-pre-line text-sm text-gray-600 dark:text-gray-300">{{ $update->remarks }}</p>
+                        @endif
+                        @if ($update->getMedia('evidence')->isNotEmpty())
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @foreach ($update->getMedia('evidence') as $item)
+                                    <a href="{{ $item->getUrl() }}" target="_blank" class="block h-16 w-16 overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800" title="{{ $item->file_name }}">
+                                        @if (str_starts_with($item->mime_type, 'image'))
+                                            <img src="{{ $item->getUrl() }}" class="h-full w-full object-cover">
+                                        @else
+                                            <div class="flex h-full w-full flex-col items-center justify-center p-1 text-center"><x-icon name="file-text" class="h-5 w-5 text-gray-400" /><span class="w-full truncate text-[9px] text-gray-500">{{ $item->file_name }}</span></div>
+                                        @endif
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+                        @if ($update->edited_at)
+                            <p class="mt-1 text-[11px] italic text-gray-400">Corrected by {{ $update->editedBy?->name ?? '—' }} on {{ $fmt($update->edited_at) }}</p>
+                        @endif
+                        @if ($canManageProgress)
+                            <div class="mt-1 flex gap-3 text-xs">
+                                <button type="button" @click="editing = ! editing" class="font-medium text-indigo-600 hover:underline">Correct</button>
+                                <form method="POST" action="{{ route('tasks.progress.destroy', [$task, $update]) }}" onsubmit="return confirm('Remove this progress record? The task will follow the previous update.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="font-medium text-rose-600 hover:underline">Remove</button>
+                                </form>
+                            </div>
+                            <form method="POST" action="{{ route('tasks.progress.update', [$task, $update]) }}" x-show="editing" x-cloak class="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 p-2 dark:bg-gray-800/50">
+                                @csrf
+                                @method('PUT')
+                                <input type="number" name="percent" min="0" max="100" value="{{ $update->percent }}" class="w-20 rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800" required> <span class="text-xs text-gray-400">%</span>
+                                <input type="text" name="remarks" value="{{ $update->remarks }}" maxlength="2000" class="min-w-0 flex-1 rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800">
+                                <button class="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-500">Save</button>
+                            </form>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-400">No progress recorded yet{{ $task->acceptsProgress() ? ' - the task has not been initiated.' : '.' }}</p>
+                @endforelse
             </x-card>
 
             @if ($task->parentTask)
@@ -119,16 +186,30 @@
 
         <div class="space-y-6">
             @if ($isAssignee && in_array($task->status, ['pending'], true))
-                <x-card>
-                    <h3 class="mb-3 text-sm font-semibold text-gray-500">Mark Completed</h3>
-                    <form method="POST" action="{{ route('tasks.complete', $task) }}" enctype="multipart/form-data" class="space-y-3">
+                <x-card x-data="{ percent: {{ (int) $task->progress_percent }}, onHold: false }">
+                    <h3 class="mb-1 text-sm font-semibold text-gray-500">Update Progress</h3>
+                    <p class="mb-3 text-xs text-gray-400">Post today's progress. Every update is saved with its date and time and earlier updates are kept. The task is marked Completed only when progress reaches 100%.</p>
+                    <form method="POST" action="{{ route('tasks.progress.store', $task) }}" enctype="multipart/form-data" class="space-y-3">
                         @csrf
-                        <x-textarea-input name="completion_notes" rows="3" class="w-full" placeholder="What was done?" required></x-textarea-input>
                         <div>
-                            <x-input-label value="Proof (images/documents, optional, multiple allowed)" />
-                            <input type="file" name="proof[]" multiple class="mt-1 w-full text-sm">
+                            <div class="flex items-center justify-between">
+                                <x-input-label value="Progress" />
+                                <span class="text-lg font-semibold" :class="percent >= 100 ? 'text-emerald-600' : 'text-indigo-600'" x-text="`${percent}%`">{{ (int) $task->progress_percent }}%</span>
+                            </div>
+                            <input type="range" min="{{ auth()->user()->can('tasks.progress_manage') ? 0 : (int) $task->progress_percent }}" max="100" step="5" x-model.number="percent" class="mt-2 w-full accent-indigo-600">
+                            <input type="number" name="percent" min="0" max="100" x-model.number="percent" class="mt-2 w-24 rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800" required>
                         </div>
-                        <x-primary-button class="w-full justify-center">Mark Completed</x-primary-button>
+                        <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300" x-show="percent < 100">
+                            <input type="checkbox" name="on_hold" value="1" x-model="onHold" class="rounded border-gray-300 text-amber-600 focus:ring-amber-500">
+                            Put on hold
+                        </label>
+                        <x-textarea-input name="remarks" rows="3" class="w-full" placeholder="Today's progress remarks (what was done, what's next)" x-bind:required="onHold"></x-textarea-input>
+                        <div>
+                            <x-input-label value="Evidence - photos/documents (optional, multiple allowed)" />
+                            <input type="file" name="evidence[]" multiple class="mt-1 w-full text-sm">
+                        </div>
+                        <p x-show="percent >= 100" x-cloak class="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">At 100% the task is marked Completed and sent to {{ $task->verifier?->name ?? 'the verifier' }} for verification.</p>
+                        <x-primary-button class="w-full justify-center" x-text="percent >= 100 ? 'Submit 100% - Mark Completed' : (onHold ? 'Put On Hold' : 'Save Progress Update')">Save Progress Update</x-primary-button>
                     </form>
                 </x-card>
 

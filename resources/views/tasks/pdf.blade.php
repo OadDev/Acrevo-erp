@@ -69,6 +69,9 @@
                 <th>Title</th>
                 <th>Assigned By</th>
                 <th>Due Date</th>
+                <th>Progress</th>
+                <th>Initiated</th>
+                <th>Last Update</th>
                 <th>Completed</th>
                 <th>Verified</th>
                 <th>Status</th>
@@ -81,12 +84,15 @@
                     <td>{{ $task->title }}</td>
                     <td>{{ $task->assignedBy?->name ?? 'System (Calendar)' }}</td>
                     <td>{{ $task->due_date->format('d M Y') }}</td>
+                    <td>{{ $task->progressLabel() }} ({{ (int) $task->progress_percent }}%)</td>
+                    <td>{{ $task->initiated_at?->timezone('Asia/Kolkata')->format('d M Y') ?? 'Not initiated' }}</td>
+                    <td>{{ $task->progress_updated_at?->timezone('Asia/Kolkata')->format('d M Y') ?? '—' }}</td>
                     <td>{{ $task->completed_at?->timezone('Asia/Kolkata')->format('d M Y') ?? '—' }}</td>
                     <td>{{ $task->verified_at?->timezone('Asia/Kolkata')->format('d M Y') ?? '—' }}</td>
                     <td><span class="badge badge-{{ $task->isOverdue() ? 'overdue' : $task->status }}">{{ $task->isOverdue() ? 'Overdue' : Str::title($task->status) }}</span></td>
                 </tr>
             @empty
-                <tr><td colspan="7">No tasks match this filter.</td></tr>
+                <tr><td colspan="10">No tasks match this filter.</td></tr>
             @endforelse
         </tbody>
     </table>
