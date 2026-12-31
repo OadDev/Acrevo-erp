@@ -4,6 +4,7 @@ import Alpine from 'alpinejs';
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 import { wfhIdleLogout } from './wfh-idle-logout';
+import './transfer-progress';
 
 // Store alignment as an inline style rather than Quill's default
 // "ql-align-*" class, so a saved paragraph's alignment still renders

@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SwitchDemoDatabaseConnection::class,
             \App\Http\Middleware\RestrictDemoOwnAccount::class,
             \App\Http\Middleware\EnforceWfhIdleLogout::class,
+            \App\Http\Middleware\UploadProgressRedirect::class,
         ]);
 
         // SubstituteBindings (route model binding, e.g. {client}) is one of
