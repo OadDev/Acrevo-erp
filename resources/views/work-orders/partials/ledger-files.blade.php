@@ -34,7 +34,7 @@
                     </div>
                     <div class="flex shrink-0 items-center gap-3 text-xs font-medium">
                         <a href="{{ $file->getUrl() }}" target="_blank" class="text-indigo-600 hover:underline">View</a>
-                        <a href="{{ route('work-orders.ledger-files.download', [$workOrder, $ledgerType, $file]) }}" class="text-indigo-600 hover:underline">Download</a>
+                        <a data-download href="{{ route('work-orders.ledger-files.download', [$workOrder, $ledgerType, $file]) }}" class="text-indigo-600 hover:underline">Download</a>
                         @if ($canUpload && $canRemove)
                             <button type="button" @click="replacing = ! replacing" class="text-amber-600 hover:underline">Replace</button>
                         @endif
