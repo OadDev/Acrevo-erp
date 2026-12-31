@@ -71,6 +71,7 @@
             <x-icon name="moon" class="hidden h-5 w-5 dark:block" />
         </button>
 
+        @can('notifications.receive')
         <div x-data="{ open: false }" class="relative">
             <button @click="open = !open" @click.outside="open = false" class="relative rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800" title="Notifications">
                 <x-icon name="bell" class="h-5 w-5" />
@@ -107,7 +108,7 @@
                                 <span class="block {{ $isUnread ? 'font-medium text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300' }}">
                                     {{ $notification->data['message'] ?? 'Notification' }}
                                 </span>
-                                <span class="mt-0.5 block text-xs text-gray-400">{{ $notification->created_at->diffForHumans() }}</span>
+                                <span class="mt-0.5 block text-xs text-gray-400">{{ $notification->created_at->timezone('Asia/Kolkata')->format('d M, h:i A') }} &middot; {{ $notification->created_at->diffForHumans() }}</span>
                             </span>
                         </a>
                     @empty
@@ -119,8 +120,10 @@
                         </div>
                     @endforelse
                 </div>
+                <a href="{{ route('notifications.index') }}" class="block border-t border-gray-100 px-4 py-2.5 text-center text-xs font-medium text-indigo-600 hover:bg-gray-50 dark:border-gray-700 dark:text-indigo-400 dark:hover:bg-gray-700/50">View all notifications</a>
             </div>
         </div>
+        @endcan
 
         <div x-data="{ open: false }" class="relative">
             <button @click="open = !open" @click.outside="open = false" class="flex items-center gap-2 rounded-lg p-1.5 pr-2.5 hover:bg-gray-100 dark:hover:bg-gray-800">

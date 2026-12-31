@@ -24,6 +24,7 @@ class RolePermissionSeeder extends Seeder
             'audit_logs.view',
             'activity_logs.view',
             'notifications.manage',
+            'notifications.receive',
             'global_search.use',
             'system_settings.manage',
             'wfh_users.manage',
@@ -711,6 +712,9 @@ class RolePermissionSeeder extends Seeder
             // their own. Keep that net access, now via dedicated
             // clients.view/clients.create permissions Admin can later
             // revoke per role/user without touching enquiries.view itself.
+            // Every role gets in-app (App) notifications by default; Admin
+            // can switch them off per role or per user.
+            $names = $names->merge(['notifications.receive']);
             if ($names->contains('enquiries.view')) {
                 $names = $names->merge(['clients.view', 'clients.create']);
                 $names = $names->merge($this->permissionGroups['enquiry_status']);
