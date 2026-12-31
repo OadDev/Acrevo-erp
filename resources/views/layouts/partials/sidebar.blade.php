@@ -105,6 +105,14 @@
                 </x-nav-group>
             @endcan
 
+            @can('vendor_quotations.view')
+                @if (\App\Models\VendorQuotation::categoriesFor(auth()->user()) !== [])
+                    <x-nav-group label="Procurement">
+                        <x-nav-link :href="route('vendor-quotations.index')" :active="request()->routeIs('vendor-quotations.*')" icon="package">Supplier &amp; Contractor Quotations</x-nav-link>
+                    </x-nav-group>
+                @endif
+            @endcan
+
             @canany(['employees.view', 'attendance.view', 'worker_payroll.view', 'employee_payroll.view', 'executive_teams.view'])
                 <x-nav-group label="Human Resources">
                     @can('employees.view')
