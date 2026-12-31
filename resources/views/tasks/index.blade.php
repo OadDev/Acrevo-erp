@@ -38,7 +38,30 @@
             <option value="submitted" @selected($status === 'submitted')>Submitted (Awaiting Verification)</option>
             <option value="verified" @selected($status === 'verified')>Verified / Completed</option>
             <option value="retasked" @selected($status === 'retasked')>Retasked</option>
+            <optgroup label="Progress">
+                <option value="progress_not_started" @selected($status === 'progress_not_started')>Not Started (Not Initiated)</option>
+                <option value="progress_initiated" @selected($status === 'progress_initiated')>Initiated</option>
+                <option value="progress_in_progress" @selected($status === 'progress_in_progress')>In Progress</option>
+                <option value="progress_on_hold" @selected($status === 'progress_on_hold')>On Hold</option>
+                <option value="progress_completed" @selected($status === 'progress_completed')>Completed (100%)</option>
+            </optgroup>
         </x-select-input>
+    </div>
+
+    @php $statBase = array_filter(['scope' => $scope, 'type' => $type]) + $adminFilter; @endphp
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5" data-progress-stats>
+        @foreach ([
+            ['progress_not_started', 'Not Initiated', $progressStats['not_started'], 'text-gray-700 dark:text-gray-200'],
+            ['progress_in_progress', 'Initiated / In Progress', $progressStats['active'], 'text-indigo-600'],
+            ['progress_on_hold', 'On Hold', $progressStats['on_hold'], 'text-amber-600'],
+            ['overdue', 'Overdue', $progressStats['overdue'], 'text-rose-600'],
+            ['progress_completed', 'Completed', $progressStats['completed'], 'text-emerald-600'],
+        ] as [$key, $label, $count, $color])
+            <a href="{{ route('tasks.index', $statBase + ['status' => $key]) }}" class="rounded-xl border bg-white p-3 text-center hover:border-indigo-300 dark:bg-gray-900 {{ $status === $key ? 'border-indigo-400' : 'border-gray-100 dark:border-gray-800' }}">
+                <p class="text-2xl font-semibold {{ $color }}">{{ $count }}</p>
+                <p class="text-xs text-gray-400">{{ $label }}</p>
+            </a>
+        @endforeach
     </div>
 
     @if ($isAdmin)
@@ -87,6 +110,9 @@
                             <th class="px-5 py-3">Task Description</th>
                             <th class="px-5 py-3">Due Date</th>
                             <th class="px-5 py-3">Status</th>
+                            <th class="px-5 py-3">Progress</th>
+                            <th class="px-5 py-3">Initiated</th>
+                            <th class="px-5 py-3">Last Update</th>
                             <th class="px-5 py-3">Actions</th>
                         </tr>
                     </thead>
@@ -113,6 +139,9 @@
                                         <x-badge :status="$task->status" />
                                     @endif
                                 </td>
+                                <td class="px-5 py-3">@include('tasks.partials.progress-bar', ['task' => $task])</td>
+                                <td class="whitespace-nowrap px-5 py-3 text-xs text-gray-500">{{ $task->initiated_at?->timezone('Asia/Kolkata')->format('d M Y') ?? '—' }}</td>
+                                <td class="whitespace-nowrap px-5 py-3 text-xs text-gray-500">{{ $task->progress_updated_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') ?? '—' }}</td>
                                 <td class="px-5 py-3 whitespace-nowrap text-sm" onclick="event.stopPropagation()">
                                     @if ($canManageRow)
                                         @if (! $task->schedule)
