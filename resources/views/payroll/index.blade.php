@@ -201,7 +201,7 @@
                         @if ($records->isNotEmpty())
                             <tr>
                                 <td class="px-4 py-3 text-sm font-medium text-gray-800 dark:text-gray-200">{{ $employee->name }}</td>
-                                <td class="px-4 py-3 text-sm text-gray-500">{{ $records->pluck('date')->map->format('Y-m-d')->unique()->count() }}</td>
+                                <td class="px-4 py-3 text-sm text-gray-500">{{ \App\Models\Attendance::formatDays(\App\Models\Attendance::daysWorked($records)) }}</td>
                                 <td class="px-4 py-3 text-right text-sm font-medium">₹{{ number_format($totalSalary, 2) }}</td>
                                 <td class="px-4 py-3 text-right text-sm text-gray-500">₹{{ number_format($totalAdvance, 2) }}</td>
                                 <td class="px-4 py-3">

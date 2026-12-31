@@ -24,8 +24,10 @@
         <x-empty-state icon="calendar-check" title="No worker profile linked" description="Your login isn't linked to an HR worker record yet. Ask an Admin to link it before attendance can appear here." />
     @else
         @php
-            $daysPresent = $attendances->where('status', 'present')->count();
-            $daysHalf = $attendances->where('status', 'half_day')->count();
+            // Split days (Half Day on two work orders) count once here.
+            $byDate = $attendances->groupBy(fn ($a) => $a->date->format('Y-m-d'))->map(fn ($day) => min(1.0, $day->sum(fn ($a) => $a->dayValue())));
+            $daysPresent = $byDate->filter(fn ($v) => $v >= 1.0)->count();
+            $daysHalf = $byDate->filter(fn ($v) => $v > 0 && $v < 1.0)->count();
             $daysAbsent = $attendances->where('status', 'absent')->count();
             $daysLeave = $attendances->where('status', 'leave')->count();
         @endphp

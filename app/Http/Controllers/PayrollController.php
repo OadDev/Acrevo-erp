@@ -106,7 +106,7 @@ class PayrollController extends Controller
                     ->map(fn ($woRecords) => (object) [
                         'workOrder' => $woRecords->first()->workOrder,
                         'records' => $woRecords->sortBy('date')->values(),
-                        'daysPresent' => $woRecords->pluck('date')->map->format('Y-m-d')->unique()->count(),
+                        'daysPresent' => Attendance::formatDays(Attendance::daysWorked($woRecords)),
                         'totalSalary' => (float) $woRecords->sum('salary'),
                         'totalAdvance' => (float) $woRecords->sum('advance'),
                     ])
@@ -116,7 +116,9 @@ class PayrollController extends Controller
                 return (object) [
                     'employee' => $records->first()->employee,
                     'byWorkOrder' => $byWorkOrder,
-                    'daysPresent' => $records->pluck('date')->map->format('Y-m-d')->unique()->count(),
+                    // Consolidated across WOs: Half Day + Half Day on two
+                    // WOs the same date counts as 1 day, never more.
+                    'daysPresent' => Attendance::formatDays(Attendance::daysWorked($records)),
                     'totalSalary' => (float) $records->sum('salary'),
                     'totalAdvance' => (float) $records->sum('advance'),
                 ];
