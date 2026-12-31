@@ -30,6 +30,10 @@ class WorkOrder extends Model implements HasMedia
      * The centralized workflow status pipeline. Every department reads and
      * writes this single field to move a Work Order through the business flow.
      */
+    public const SITE_LEDGER_FILES = 'site_ledger_files';
+
+    public const COMPANY_LEDGER_FILES = 'company_ledger_files';
+
     public const STATUSES = [
         'pending_hr_assignment',
         'team_assigned',
@@ -91,6 +95,10 @@ class WorkOrder extends Model implements HasMedia
         $this->addMediaCollection('images');
         $this->addMediaCollection('videos');
         $this->addMediaCollection('other');
+        // Old ledger records (Excel/CSV/PDF exports from Google Sheets etc.)
+        // kept for reference alongside the entries typed into the ERP.
+        $this->addMediaCollection(self::SITE_LEDGER_FILES);
+        $this->addMediaCollection(self::COMPANY_LEDGER_FILES);
     }
 
     /**

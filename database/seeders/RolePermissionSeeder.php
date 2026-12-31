@@ -154,7 +154,7 @@ class RolePermissionSeeder extends Seeder
             'wo_measurement_book.view', 'wo_measurement_book.create', 'wo_measurement_book.edit', 'wo_measurement_book.delete',
         ],
         'wo_ledger' => [
-            'wo_ledger.view', 'wo_ledger.create', 'wo_ledger.edit', 'wo_ledger.delete',
+            'wo_ledger.view', 'wo_ledger.create', 'wo_ledger.edit', 'wo_ledger.delete', 'wo_ledger.files_upload', 'wo_ledger.files_remove',
         ],
         'wo_attendance' => [
             'wo_attendance.view', 'wo_attendance.create', 'wo_attendance.edit', 'wo_attendance.delete',
@@ -175,7 +175,7 @@ class RolePermissionSeeder extends Seeder
         ],
         // The WO Company Ledger tab - Admin and Finance by default.
         'company_ledger' => [
-            'company_ledger.view', 'company_ledger.create', 'company_ledger.edit', 'company_ledger.remove',
+            'company_ledger.view', 'company_ledger.create', 'company_ledger.edit', 'company_ledger.remove', 'company_ledger.files_upload', 'company_ledger.files_remove',
         ],
         'legal' => [
             'legal.view', 'legal.manage',

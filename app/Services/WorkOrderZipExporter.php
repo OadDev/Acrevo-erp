@@ -66,12 +66,14 @@ class WorkOrderZipExporter
                 foreach ($workOrder->ledgers as $ledger) {
                     $this->addCollection($zip, $ledger->getMedia('bill'), "{$prefix}Ledger Bills");
                 }
+                $this->addCollection($zip, $workOrder->getMedia(WorkOrder::SITE_LEDGER_FILES), "{$prefix}Site Ledger Files");
                 break;
 
             case 'company-ledger':
                 foreach ($workOrder->companyLedgers as $companyLedger) {
                     $this->addCollection($zip, $companyLedger->getMedia('bill'), "{$prefix}Company Ledger Bills");
                 }
+                $this->addCollection($zip, $workOrder->getMedia(WorkOrder::COMPANY_LEDGER_FILES), "{$prefix}Company Ledger Files");
                 break;
 
             case 'approvals':

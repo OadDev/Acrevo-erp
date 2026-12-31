@@ -492,6 +492,12 @@ Route::prefix('work-orders/{workOrder}')->name('work-orders.')->group(function (
     Route::delete('company-ledger/{companyLedger}/bill', [CompanyLedgerController::class, 'destroyBill'])->name('company-ledger.bill.destroy');
     Route::get('company-ledger/export', [CompanyLedgerController::class, 'export'])->name('company-ledger.export');
     Route::get('company-ledger/pdf', [CompanyLedgerController::class, 'pdf'])->name('company-ledger.pdf');
+    // Old ledger files (Site / Company Ledger) - permissions checked per
+    // ledger type in the controller.
+    Route::post('ledger-files/{ledgerType}', [\App\Http\Controllers\WorkOrder\LedgerFileController::class, 'store'])->whereIn('ledgerType', ['site', 'company'])->name('ledger-files.store');
+    Route::get('ledger-files/{ledgerType}/{media}', [\App\Http\Controllers\WorkOrder\LedgerFileController::class, 'download'])->whereIn('ledgerType', ['site', 'company'])->name('ledger-files.download');
+    Route::post('ledger-files/{ledgerType}/{media}/replace', [\App\Http\Controllers\WorkOrder\LedgerFileController::class, 'replace'])->whereIn('ledgerType', ['site', 'company'])->name('ledger-files.replace');
+    Route::delete('ledger-files/{ledgerType}/{media}', [\App\Http\Controllers\WorkOrder\LedgerFileController::class, 'destroy'])->whereIn('ledgerType', ['site', 'company'])->name('ledger-files.destroy');
     // Monthly Summary is entered by the office (Sales/HR/Admin by default,
     // enforced via its own four permissions below), not the site team, so
     // it skips the wo_*/daily_* permission middleware the other WO entry
