@@ -261,6 +261,8 @@ Route::middleware('permission:clients.view')->group(function () {
 Route::middleware('permission:work_orders.edit')->group(function () {
     Route::resource('sites', SiteController::class)->only(['create', 'store', 'update', 'destroy']);
     Route::post('sites/{site}/complete', [SiteController::class, 'complete'])->name('sites.complete');
+    Route::get('sites/{site}/removal', [\App\Http\Controllers\SiteRemovalController::class, 'show'])->name('sites.removal.show');
+    Route::delete('sites/{site}/removal', [\App\Http\Controllers\SiteRemovalController::class, 'destroy'])->name('sites.removal.destroy');
     Route::post('sites/{site}/documents', [SiteDocumentController::class, 'store'])->name('sites.documents.store');
     Route::delete('sites/{site}/documents/{media}', [SiteDocumentController::class, 'destroy'])->name('sites.documents.destroy');
 });

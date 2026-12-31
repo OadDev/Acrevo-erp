@@ -51,7 +51,7 @@ class SiteManagementTest extends TestCase
             'enquiry_id' => $enquiry->id, 'type' => 'new', 'status' => 'in_progress', 'created_by' => $admin->id,
         ]);
 
-        $this->actingAs($admin)->get("/sites/{$site->id}")->assertOk()->assertSee('Remove all work orders under this site first');
+        $this->actingAs($admin)->get("/sites/{$site->id}")->assertOk()->assertSee(route('sites.removal.show', $site), false);
         $this->actingAs($admin)->delete("/sites/{$site->id}")->assertStatus(422);
         $this->assertNotNull($site->fresh());
 

@@ -30,7 +30,11 @@
                             <button class="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10">Remove Site</button>
                         </form>
                     @else
-                        <span class="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-400 dark:border-gray-700" title="Remove all work orders under this site first">Remove Site</span>
+                        @role('Admin')
+                            <a href="{{ route('sites.removal.show', $site) }}" class="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10" title="This site has {{ $workOrders->total() }} work order(s) - review and remove them with the site">Remove Site…</a>
+                        @else
+                            <span class="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-400 dark:border-gray-700" title="Remove all work orders under this site first">Remove Site</span>
+                        @endrole
                     @endif
                 @endcan
             </x-slot>
